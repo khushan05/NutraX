@@ -44,7 +44,34 @@ export default function HomePage() {
           </div>
         </header>
 
-        {/* Placeholder for remaining sections */}
+        {/* SCORE RING CARD */}
+        <Card className="mx-5 mb-4 rounded-2xl p-6">
+          <div className="relative flex justify-center items-center">
+            <svg className="w-[128px] h-[128px] -rotate-90">
+              <circle cx="64" cy="64" r="54" stroke="#EDE9FF" strokeWidth="10" fill="none" />
+              <circle cx="64" cy="64" r="54" stroke="#7B61FF" strokeWidth="10" fill="none" strokeDasharray="339" strokeDashoffset="85" strokeLinecap="round" />
+            </svg>
+            <div className="absolute flex flex-col items-center">
+              <span className="text-[#0F1117] font-bold text-3xl">75</span>
+              <span className="text-[#6B7280] text-sm">/100</span>
+            </div>
+          </div>
+          <p className="text-[#7B61FF] font-semibold text-center mt-2">B — Good Stack</p>
+          <div className="grid grid-cols-3 gap-2 mt-4">
+            <div className="bg-[#F9F9F9] rounded-xl p-3 text-center">
+              <p className="text-[#9CA3AF] text-xs">Safety</p>
+              <p className="text-[#0F1117] font-bold text-lg">87</p>
+            </div>
+            <div className="bg-[#F9F9F9] rounded-xl p-3 text-center">
+              <p className="text-[#9CA3AF] text-xs">Synergy</p>
+              <p className="text-[#0F1117] font-bold text-lg">71</p>
+            </div>
+            <div className="bg-[#F9F9F9] rounded-xl p-3 text-center">
+              <p className="text-[#9CA3AF] text-xs">Balance</p>
+              <p className="text-[#0F1117] font-bold text-lg">68</p>
+            </div>
+          </div>
+        </Card>
       </div>
     </motion.div>
   )
