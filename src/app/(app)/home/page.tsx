@@ -98,6 +98,34 @@ export default function HomePage() {
             </div>
           </div>
         </Card>
+
+        {/* SUPPLEMENTS SECTION */}
+        <div className="px-5 mb-2 flex justify-between items-center">
+          <h2 className="text-[#0F1117] font-semibold text-base">Your Supplements</h2>
+          <button onClick={() => router.push('/add')} className="text-[#7B61FF] text-sm font-medium">+ Add</button>
+        </div>
+        
+        <div className="px-5 flex flex-col gap-3">
+          <Card className="flex items-center gap-3 p-4 rounded-2xl">
+            <div className="w-10 h-10 rounded-xl bg-[#EDE9FF] flex items-center justify-center">
+              <span className="text-[#7B61FF]">💊</span>
+            </div>
+            <div className="flex-1">
+              <p className="text-[#0F1117] font-medium">Vitamin D3</p>
+              <p className="text-[#9CA3AF] text-xs">2000 IU · Morning</p>
+            </div>
+            <Badge className="bg-[#DCFCE7] text-[#16A34A] hover:bg-[#DCFCE7]/80">No Conflict</Badge>
+          </Card>
+        </div>
+
+        {/* CONFLICTS SECTION */}
+        <div className="px-5 mt-4">
+          <h3 className="text-[#0F1117] font-semibold mb-3">⚠️ Conflicts Found</h3>
+          <Card className="p-4 rounded-2xl border-l-4 border-[#EF4444]">
+            <p className="text-[#0F1117] font-medium">Vitamin C + Magnesium</p>
+            <p className="text-[#6B7280] text-sm mt-1">Take 2 hours apart for best absorption</p>
+          </Card>
+        </div>
       </div>
     </motion.div>
   )
