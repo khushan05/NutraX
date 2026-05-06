@@ -3,7 +3,6 @@
 import { motion } from "framer-motion"
 import { LayoutDashboard, Plus, BarChart3, Star, Clock } from "lucide-react"
 import { Card } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { useRouter } from "next/navigation"
 import { useState, useEffect } from "react"
 
@@ -114,7 +113,7 @@ export default function HomePage() {
               <p className="text-[#0F1117] font-medium">Vitamin D3</p>
               <p className="text-[#9CA3AF] text-xs">2000 IU · Morning</p>
             </div>
-            <Badge className="bg-[#DCFCE7] text-[#16A34A] hover:bg-[#DCFCE7]/80">No Conflict</Badge>
+            <span className="bg-[#DCFCE7] text-[#16A34A] text-xs font-medium px-2.5 py-0.5 rounded-full">No Conflict</span>
           </Card>
         </div>
 
