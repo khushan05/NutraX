@@ -5,12 +5,33 @@ import { LayoutDashboard, Plus, BarChart3, Star, Clock } from "lucide-react"
 import { Card } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { useRouter } from "next/navigation"
+import { useState, useEffect } from "react"
 
 export default function HomePage() {
   const router = useRouter()
+  const [isLoading, setIsLoading] = useState<boolean>(true)
+
+  useEffect(() => {
+    // Simulate initial data loading
+    const timer = setTimeout(() => setIsLoading(false), 500)
+    return () => clearTimeout(timer)
+  }, [])
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-white flex items-center justify-center">
+        <p className="text-[#6B7280]">Loading...</p>
+      </div>
+    )
+  }
 
   return (
-    <div className="min-h-screen bg-white flex justify-center">
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4 }}
+      className="min-h-screen bg-white flex justify-center"
+    >
       <div className="w-full max-w-[430px] flex flex-col min-h-screen bg-white pb-24">
         {/* TOP BAR */}
         <header className="px-5 pt-12 pb-4 flex justify-between items-center">
@@ -25,6 +46,6 @@ export default function HomePage() {
 
         {/* Placeholder for remaining sections */}
       </div>
-    </div>
+    </motion.div>
   )
 }
