@@ -1,4 +1,406 @@
 "use client"
+
+import { useState, useEffect, useCallback } from "react"
+import { useRouter } from "next/navigation"
+import { motion, AnimatePresence } from "framer-motion"
+import { ChevronLeft, Search, Pill, ChevronRight, Plus, Loader2, X, Check, Star } from "lucide-react"
+import { createClient } from "@/lib/supabase/client"
+import { cn } from "@/lib/utils"
+import { Toast, ToastType } from "@/components/shared/toast"
+import { useAppStore } from "@/stores/app-store"
+
+const categories = ['All', 'Vitamin', 'Mineral', 'Herb', 'Omega', 'Protein', 'Probiotic', 'Amino']
+
+type Supplement = {
+  id: string
+  name: string
+  category: string
+  max_safe_dose_mg: number
+}
+
+const HighlightMatch = ({ text, query }: { text: string, query: string }) => {
+  if (!query.trim()) return <span>{text}</span>
+  const idx = text.toLowerCase().indexOf(query.toLowerCase())
+  if (idx === -1) return <span>{text}</span>
+  return (
+    <span>
+      {text.slice(0, idx)}
+      <span className="text-[#7B61FF] font-bold">
+        {text.slice(idx, idx + query.length)}
+      </span>
+      {text.slice(idx + query.length)}
+    </span>
+  )
+}
+
 export default function AddPage() {
-  return <div style={{padding:24,fontSize:18}}>Add</div>
+  const router = useRouter()
+  const supabase = createClient()
+  
+  const { 
+    stackItems, 
+    setStackItems, 
+    refreshEntireStackAnalysis 
+  } = useAppStore()
+
+  const [supplements, setSupplements] = useState<Supplement[]>([])
+  const [filtered, setFiltered] = useState<Supplement[]>([])
+  const [activeCategory, setActiveCategory] = useState('All')
+  const [searchQuery, setSearchQuery] = useState('')
+  const [isLoading, setIsLoading] = useState(true)
+  const [mounted, setMounted] = useState(false)
+  const [selectedSupp, setSelectedSupp] = useState<Supplement | null>(null)
+  const [stackId, setStackId] = useState<string | null>(null)
+  const [dosage, setDosage] = useState('')
+  const [timing, setTiming] = useState('AM')
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const [toast, setToast] = useState<{title: string, subtitle?: string, type: ToastType} | null>(null)
+  const [requestName, setRequestName] = useState('')
+  const [requestSheet, setRequestSheet] = useState(false)
+  const [isRequesting, setIsRequesting] = useState(false)
+
+  const stackIds = stackItems.map(i => i.supplement_id)
+
+  const showToast = (title: string, subtitle?: string, type: ToastType = 'success') => {
+    setToast({ title, subtitle, type })
+    setTimeout(() => setToast(null), 3000)
+  }
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  useEffect(() => {
+    const load = async () => {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) { if (mounted) router.push('/sign-in'); return }
+
+      const { data: supps, error: suppsError } = await supabase
+        .from('supplements_master')
+        .select('id, name, category, max_safe_dose_mg')
+        .order('name')
+
+      setSupplements(supps || [])
+      setFiltered(supps || [])
+
+      const { data: stack } = await supabase
+        .from('user_stacks')
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('is_active', true)
+        .maybeSingle()
+
+      if (stack) {
+        setStackId(stack.id)
+      }
+
+      setIsLoading(false)
+    }
+    if (mounted) load()
+  }, [router, supabase, mounted])
+
+  const filterSupplements = (query: string, category: string) => {
+    let results = supplements
+
+    if (category !== 'All') {
+      results = results.filter(s => s.category.toLowerCase() === category.toLowerCase())
+    }
+
+    if (query.trim()) {
+      const q = query.toLowerCase()
+      const startMatches = results.filter(s => s.name.toLowerCase().startsWith(q))
+      const containsMatches = results.filter(s => !s.name.toLowerCase().startsWith(q) && s.name.toLowerCase().includes(q))
+      results = [...startMatches, ...containsMatches]
+    }
+
+    setFiltered(results)
+  }
+
+  useEffect(() => {
+    filterSupplements(searchQuery, activeCategory)
+  }, [searchQuery, activeCategory, supplements])
+
+  const handleAdd = async () => {
+    if (!selectedSupp || !stackId || !dosage) return
+    
+    const addedSupplement = selectedSupp
+    const newItem: any = {
+        id: Math.random().toString(36).substring(7), // temporary local id
+        supplement_id: addedSupplement.id,
+        dosage_mg: parseFloat(dosage),
+        timing: timing,
+        supplements_master: addedSupplement
+    }
+    
+    setStackItems([...stackItems, newItem])
+    setSheetOpen(false)
+    setSelectedSupp(null)
+    showToast("Supplement added", `${addedSupplement.name} is now in your stack`)
+
+    try {
+      const { error } = await supabase
+        .from('stack_items')
+        .insert({
+          stack_id: stackId,
+          supplement_id: addedSupplement.id,
+          dosage_mg: parseFloat(dosage),
+          timing: timing
+        })
+
+      if (error) throw error
+      
+      // Global background analysis
+      refreshEntireStackAnalysis()
+
+    } catch (err) {
+      console.error('Background add error:', err)
+      setStackItems(stackItems.filter(id => id.id !== newItem.id))
+      showToast("Action failed", `Could not add ${addedSupplement.name}`, "error")
+    }
+  }
+
+  return (
+    <div className="h-[100dvh] w-full bg-[#F8F7FF] flex justify-center font-sans overflow-hidden">
+      {/* Toast */}
+      <AnimatePresence>
+        {toast && (
+          <Toast title={toast.title} subtitle={toast.subtitle} type={toast.type} />
+        )}
+      </AnimatePresence>
+
+      <div className="w-full max-w-[430px] flex flex-col h-[100dvh] overflow-hidden">
+        <header className="px-5 pt-12 pb-4 flex items-center gap-3 flex-shrink-0">
+          <ChevronLeft className="text-[#0F1117] cursor-pointer" size={24} onClick={() => router.back()} />
+          <h1 className="font-bold text-xl text-[#0F1117]">Add Supplement</h1>
+        </header>
+
+        <div className="px-5 mb-4 relative flex-shrink-0">
+          <Search className="absolute left-9 top-3.5 text-[#9CA3AF]" size={18} />
+          <input 
+            autoFocus
+            className="w-full h-12 bg-white rounded-2xl pl-11 pr-10 text-sm text-[#0F1117] border border-gray-100 shadow-sm outline-none focus:border-[#7B61FF]"
+            placeholder="Search supplements..."
+            value={searchQuery}
+            onChange={e => setSearchQuery(e.target.value)}
+          />
+          {searchQuery && (
+            <button onClick={() => setSearchQuery('')} className="absolute right-9 top-3.5 text-[#9CA3AF] hover:text-[#7B61FF]">
+              <X size={18} />
+            </button>
+          )}
+          {searchQuery && (
+            <p className="text-xs text-[#6B7280] mt-2 px-1">{filtered.length} supplements found</p>
+          )}
+        </div>
+
+        <div className="flex gap-2 px-5 mb-4 overflow-x-auto scrollbar-hide pb-1 flex-shrink-0">
+          {categories.map(cat => (
+            <button
+              key={cat}
+              onClick={() => setActiveCategory(cat)}
+              className={cn("px-4 py-2 rounded-full text-sm font-medium flex-shrink-0 cursor-pointer transition-colors", activeCategory === cat ? 'bg-[#7B61FF] text-white' : 'bg-white text-[#6B7280] border border-gray-100')}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+
+        <div className="px-5 flex flex-col gap-2 flex-1 overflow-y-auto pb-6">
+          {isLoading ? Array(6).fill(0).map((_, i) => <div key={i} className="h-16 bg-gray-100 rounded-2xl animate-pulse"/>) : 
+          filtered.length === 0 ? (
+            <div className="flex flex-col items-center py-10 gap-3">
+              <p className="text-[#6B7280] font-medium">No supplements found</p>
+              <p className="text-[#9CA3AF] text-sm">Try a different search term</p>
+              <button
+                onClick={() => { setRequestName(searchQuery); setRequestSheet(true) }}
+                className="mt-2 bg-[#EDE9FF] text-[#7B61FF] text-sm font-semibold rounded-2xl px-5 py-2.5"
+              >
+                + Request this supplement
+              </button>
+            </div>
+          ) : (
+            <motion.div layout className="flex flex-col gap-2">
+              <AnimatePresence mode="popLayout">
+                {filtered.map(s => {
+                  const isAdded = stackIds.includes(s.id)
+                  return (
+                    <motion.div
+                      layout
+                      initial={{ opacity: 0, scale: 0.98 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.98 }}
+                      transition={{ duration: 0.2 }}
+                      key={s.id} 
+                      onClick={() => { setSelectedSupp(s); setDosage((s.max_safe_dose_mg ?? 0).toString()); setSheetOpen(true) }} 
+                      className="bg-white rounded-2xl p-4 flex items-center gap-3 shadow-sm cursor-pointer active:bg-gray-50 transition-colors"
+                    >
+                      <div className="w-11 h-11 bg-[#EDE9FF] rounded-xl flex items-center justify-center flex-shrink-0">
+                        <Pill className="text-[#7B61FF]" size={20} />
+                      </div>
+                      <div className="flex-1">
+                        <p className="font-medium text-sm text-[#0F1117]">
+                          <HighlightMatch text={s.name} query={searchQuery} />
+                        </p>
+                        <p className="text-xs text-[#9CA3AF] mt-0.5">{s.category ? (s.category.charAt(0).toUpperCase() + s.category.slice(1)) : 'General'} · {s.max_safe_dose_mg ?? 0}mg</p>
+                      </div>
+                      {isAdded ? <span className="text-[10px] px-2 py-1 bg-green-100 text-green-600 rounded-full font-medium">Added ✓</span> : <ChevronRight className="text-[#D1D5DB]" size={16} />}
+                    </motion.div>
+                  )
+                })}
+              </AnimatePresence>
+            </motion.div>
+          )}
+          
+          {!isLoading && filtered.length > 0 && (
+             <div className="mx-4 mt-4 mb-8 p-4 bg-[#F8F7FF] rounded-2xl border border-[#EDE9FF] flex items-center justify-between">
+                <div>
+                  <p className="text-[13px] font-bold text-[#0F1117]">Can&apos;t find your supplement?</p>
+                  <p className="text-[11px] text-[#6B7280] mt-0.5">Request it and we&apos;ll add it soon</p>
+                </div>
+                <button
+                  onClick={() => { setRequestName(searchQuery); setRequestSheet(true) }}
+                  className="bg-[#7B61FF] text-white text-[13px] font-bold rounded-xl px-4 py-2 flex-shrink-0"
+                >
+                  Request
+                </button>
+              </div>
+          )}
+        </div>
+      </div>
+
+      <AnimatePresence>
+        {sheetOpen && selectedSupp && (
+          <div className="fixed inset-0 z-40">
+            <motion.div 
+              initial={{ opacity: 0 }} 
+              animate={{ opacity: 1 }} 
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2, ease: "linear" }}
+              onClick={() => setSheetOpen(false)} 
+              className="absolute inset-0 bg-black/40 backdrop-blur-sm" 
+              style={{ willChange: "opacity" }}
+            />
+            <motion.div 
+              initial={{ y: '100%' }} 
+              animate={{ y: 0 }} 
+              exit={{ y: '100%' }} 
+              transition={{ type: "spring", damping: 30, stiffness: 300, mass: 1 }} 
+              className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white z-50 rounded-t-[32px] px-6 pt-4 pb-10"
+              style={{ willChange: "transform" }}
+            >
+              <div className="w-10 h-1 bg-gray-200 rounded-full mx-auto mb-6" />
+              <p className="font-bold text-xl text-[#0F1117]">{selectedSupp.name}</p>
+              <p className="text-sm text-[#9CA3AF] mb-5">{selectedSupp.category.charAt(0).toUpperCase() + selectedSupp.category.slice(1)}</p>
+              
+              <label className="text-sm font-bold text-[#0F1117] mb-2 mt-5 block">Dosage (mg)</label>
+              <input type="number" className="w-full h-12 border border-gray-100 rounded-xl px-4 text-sm font-medium outline-none focus:border-[#7B61FF] bg-gray-50" value={dosage} onChange={e => setDosage(e.target.value)} />
+
+              <label className="text-sm font-bold text-[#0F1117] mb-2 mt-4 block">Timing</label>
+              <div className="grid grid-cols-2 gap-2">
+                {[ { id: 'AM', label: 'Morning' }, { id: 'PM', label: 'Evening' }, { id: 'both', label: 'Both' }, { id: 'with_food', label: 'With Food' } ].map(t => (
+                  <button key={t.id} onClick={() => setTiming(t.id as any)} className={cn("py-3 rounded-xl text-sm font-bold transition-all", timing === t.id ? 'bg-[#7B61FF] text-white shadow-md' : 'bg-[#F8F7FF] text-[#7B61FF]')}>
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+
+              {stackIds.includes(selectedSupp.id) ? (
+                <div className="w-full h-14 mt-6 bg-green-50 text-green-700 rounded-2xl font-bold text-sm flex items-center justify-center gap-2">
+                  <Check size={20} /> Already added
+                </div>
+              ) : (
+                <button onClick={handleAdd} className="w-full h-14 mt-6 bg-[#7B61FF] text-white rounded-2xl font-bold text-sm shadow-lg shadow-purple-200 flex items-center justify-center gap-2 transition-all active:scale-[0.98]">
+                  Add to Stack
+                </button>
+              )}
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {requestSheet && (
+          <div className="fixed inset-0 z-40">
+            <motion.div 
+              initial={{ opacity: 0 }} 
+              animate={{ opacity: 1 }} 
+              exit={{ opacity: 0 }} 
+              transition={{ duration: 0.2, ease: "linear" }}
+              onClick={() => setRequestSheet(false)} 
+              className="absolute inset-0 bg-black/40 backdrop-blur-sm" 
+              style={{ willChange: "opacity" }}
+            />
+            <motion.div 
+              initial={{ y: '100%' }} 
+              animate={{ y: 0 }} 
+              exit={{ y: '100%' }} 
+              transition={{ type: "spring", damping: 30, stiffness: 300, mass: 1 }} 
+              className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white rounded-t-[32px] z-50 p-6 pb-10"
+              style={{ willChange: "transform" }}
+            >
+              <div className="w-10 h-1 bg-gray-200 rounded-full mx-auto mb-5"/>
+              
+              <div className="flex items-center gap-4 mb-6">
+                <div className="w-12 h-12 bg-[#EDE9FF] rounded-2xl flex items-center justify-center">
+                  <Plus className="text-[#7B61FF]" size={24} />
+                </div>
+                <div>
+                  <p className="font-bold text-lg text-[#0F1117]">Request a Supplement</p>
+                  <p className="text-xs text-[#6B7280]">We&apos;ll review and add it to our database</p>
+                </div>
+              </div>
+
+              <input
+                type="text"
+                value={requestName}
+                onChange={e => setRequestName(e.target.value)}
+                placeholder="Supplement name (e.g. Berberine)"
+                className="w-full border border-gray-100 rounded-2xl px-4 py-3.5 text-sm text-[#0F1117] mb-6 focus:outline-none focus:border-[#7B61FF] bg-gray-50"
+              />
+
+              <div className="bg-[#F8F7FF] rounded-2xl p-4 mb-8 flex items-center gap-3 border border-[#EDE9FF]">
+                <Star size={18} className="text-[#7B61FF]" />
+                <p className="text-[11px] text-[#7B61FF] font-bold uppercase tracking-wider">Early Access Intelligence</p>
+              </div>
+
+              <button
+                onClick={async () => {
+                  if (!requestName.trim()) return
+                  setIsRequesting(true)
+                  try {
+                    const { data: { user } } = await supabase.auth.getUser()
+                    if (!user) throw new Error('Not logged in')
+                    
+                    await supabase
+                      .from('supplement_requests')
+                      .insert({
+                        user_id: user.id,
+                        supplement_name: requestName.trim(),
+                        status: 'pending'
+                      })
+                    
+                    setRequestSheet(false)
+                    setRequestName('')
+                    showToast("Request submitted", "We’ll check it soon", "waitlist")
+                  } catch {
+                    showToast("Action failed", "Could not send your request", "error")
+                  } finally {
+                    setIsRequesting(false)
+                  }
+                }}
+                disabled={!requestName.trim() || isRequesting}
+                className="w-full h-14 bg-[#7B61FF] text-white rounded-2xl font-bold text-sm shadow-lg shadow-purple-200 active:scale-[0.98] transition-all disabled:opacity-50"
+              >
+                {isRequesting ? 'Sending...' : 'Send Request'}
+              </button>
+
+              <button onClick={() => setRequestSheet(false)} className="w-full text-center text-sm font-bold text-[#9CA3AF] mt-4 py-2">
+                Cancel
+              </button>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+    </div>
+  )
 }

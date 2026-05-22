@@ -60,9 +60,11 @@ export async function middleware(request: NextRequest) {
   );
 
   if (!user && isProtectedRoute) {
-    const redirectUrl = request.nextUrl.clone();
-    redirectUrl.pathname = "/sign-in";
-    redirectUrl.search = "";
+    const host = request.headers.get('host')
+    const protocol = process.env.NODE_ENV === 'development' ? 'http' : 'https'
+    const baseUrl = `${protocol}://${host}`
+    const redirectUrl = new URL('/sign-in', baseUrl);
+    console.log('DEBUG: Middleware Redirecting to:', redirectUrl.toString())
 
     const redirectResponse = NextResponse.redirect(redirectUrl);
 
@@ -78,11 +80,6 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/home/:path*",
-    "/add/:path*",
-    "/analysis/:path*",
-    "/score/:path*",
-    "/history/:path*",
-    "/profile/:path*",
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

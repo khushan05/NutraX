@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { motion } from "framer-motion"
 import { useRouter } from "next/navigation"
+import Image from "next/image"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
@@ -43,8 +44,8 @@ export default function SignInPage() {
       if (signInError) throw signInError
 
       router.push("/home")
-    } catch (err: any) {
-      setError(err.message || "Invalid email or password")
+    } catch (err) {
+      setError((err as Error).message || "Invalid email or password")
     } finally {
       setLoading(false)
     }
@@ -52,15 +53,17 @@ export default function SignInPage() {
 
   const handleGoogleSignIn = async () => {
     try {
+      const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+
       const { error: googleError } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${window.location.origin}/auth/callback`,
+          redirectTo: `${baseUrl}/auth/callback`,
         },
       })
       if (googleError) throw googleError
-    } catch (err: any) {
-      setError(err.message || "Failed to sign in with Google")
+    } catch (err) {
+      setError((err as Error).message || "Failed to sign in with Google")
     }
   }
 
@@ -81,22 +84,20 @@ export default function SignInPage() {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4 }}
-            className="w-full max-w-sm flex flex-col gap-6"
+            className="w-full max-w-sm flex flex-col gap-6 mt-[-40px]"
           >
             {/* 1. Logo + Title */}
             <div className="flex flex-col items-center text-center">
-              <div style={{
-                width: 48, height: 48,
-                background: "#7B61FF",
-                borderRadius: 14,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                margin: "0 auto 16px",
-                fontSize: 22,
-                fontWeight: 700,
-                color: "white"
-              }}>N</div>
+              <div className="mb-6 overflow-hidden rounded-2xl shadow-lg shadow-purple-500/20">
+                <Image
+                  src="/assets/app-icon.png"
+                  width={80}
+                  height={80}
+                  alt="NutraX"
+                  className="rounded-2xl"
+                  priority
+                />
+              </div>
               <h2 className="text-[28px] font-semibold text-[#0F1117] leading-tight">
                 Welcome back
               </h2>
@@ -188,22 +189,29 @@ export default function SignInPage() {
               </div>
 
               {error && (
-                <div className="p-3 rounded-lg bg-red-50 border border-red-100 text-xs text-red-600 text-center">
+                <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-red-600 text-sm text-center">
                   {error}
                 </div>
               )}
 
               <motion.button
-                whileHover={{ scale: 1.05 }}
+                whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
                 disabled={loading}
                 type="submit"
                 className={cn(
                   "flex h-12 w-full items-center justify-center rounded-xl bg-[#7B61FF] text-white font-semibold transition-all",
-                  "shadow-md shadow-[#7B61FF]/20 disabled:opacity-70 cursor-pointer"
+                  "shadow-md shadow-[#7B61FF]/20 disabled:opacity-70 disabled:cursor-not-allowed"
                 )}
               >
-                {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Sign In"}
+                {loading ? (
+                  <div className="flex items-center gap-2">
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                    <span>Signing in...</span>
+                  </div>
+                ) : (
+                  "Sign In"
+                )}
               </motion.button>
             </form>
 

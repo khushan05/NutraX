@@ -1,272 +1,261 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { useRouter } from "next/navigation"
-import { ChevronLeft, Loader2 } from "lucide-react"
+import { User } from "@supabase/supabase-js"
+import { ChevronLeft, Loader2, Check } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { cn } from "@/lib/utils"
 
 const GOALS = [
-  { id: "energy", label: "Energy ⚡" },
-  { id: "immunity", label: "Immunity 🛡️" },
-  { id: "sleep", label: "Sleep 😴" },
-  { id: "fitness", label: "Fitness 💪" },
-  { id: "focus", label: "Focus 🧠" },
-  { id: "general", label: "General ❤️" },
+  { id: "energy", label: "⚡ Energy" },
+  { id: "immunity", label: "🛡️ Immunity" },
+  { id: "sleep", label: "😴 Sleep" },
+  { id: "fitness", label: "💪 Fitness" },
+  { id: "focus", label: "🧠 Focus" },
+  { id: "general", label: "❤️ General" },
 ]
 
 const CONDITIONS = [
-  { id: "diabetes", label: "Diabetes" },
-  { id: "heart", label: "Heart Disease" },
-  { id: "hypertension", label: "Hypertension" },
-  { id: "kidney", label: "Kidney Disease" },
-  { id: "thyroid", label: "Thyroid" },
-  { id: "none", label: "None of these" },
+  { id: "diabetes", label: "🩸 Diabetes" },
+  { id: "heart", label: "❤️ Heart Disease" },
+  { id: "hypertension", label: "🫀 Hypertension" },
+  { id: "kidney", label: "🫘 Kidney Disease" },
+  { id: "thyroid", label: "🦋 Thyroid" },
+  { id: "none", label: "✅ None of these" },
 ]
 
 const FREQUENCIES = [
-  { id: "daily", title: "Daily", sub: "Every single day" },
-  { id: "often", title: "Often", sub: "4-6 times a week" },
-  { id: "sometimes", title: "Sometimes", sub: "2-3 times a week" },
-  { id: "rarely", title: "Rarely", sub: "Once a week or less" },
+  { id: "daily", title: "📅 Daily", sub: "Every single day" },
+  { id: "often", title: "🔄 Often", sub: "4-6 times a week" },
+  { id: "sometimes", title: "⏳ Sometimes", sub: "2-3 times a week" },
+  { id: "rarely", title: "🌙 Rarely", sub: "Once a week or less" },
 ]
 
 export default function ProfileSetupPage() {
   const [step, setStep] = useState(1)
   const [loading, setLoading] = useState(false)
+  const [direction, setDirection] = useState(1)
   const [selectedGoals, setSelectedGoals] = useState<string[]>([])
   const [selectedConditions, setSelectedConditions] = useState<string[]>([])
   const [frequency, setFrequency] = useState<string | null>(null)
+  const [user, setUser] = useState<User | null>(null)
   
   const router = useRouter()
   const supabase = createClient()
 
-  const handleBack = () => {
-    if (step > 1) {
-      setStep(step - 1)
-    } else {
-      router.back()
+  useEffect(() => {
+    const getUser = async () => {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) {
+        router.push('/sign-in')
+        return
+      }
+      setUser(user)
+
+      const { data: profile } = await supabase
+        .from('user_profiles')
+        .select('supplement_freq')
+        .eq('user_id', user.id)
+        .single()
+
+      if (profile?.supplement_freq) {
+        router.push('/home')
+      }
     }
+    getUser()
+  }, [router, supabase])
+
+  const navigate = (newStep: number) => {
+    setDirection(newStep > step ? 1 : -1)
+    setStep(newStep)
   }
 
   const toggleGoal = (id: string) => {
-    setSelectedGoals(prev => 
-      prev.includes(id) ? prev.filter(g => g !== id) : [...prev, id]
-    )
+    setSelectedGoals(prev => prev.includes(id) ? prev.filter(g => g !== id) : [...prev, id])
   }
 
   const toggleCondition = (id: string) => {
     if (id === "none") {
       setSelectedConditions(["none"])
-      return
+    } else {
+      setSelectedConditions(prev => {
+        const filtered = prev.filter(c => c !== "none")
+        return filtered.includes(id) ? filtered.filter(c => c !== id) : [...filtered, id]
+      })
     }
-    setSelectedConditions(prev => {
-      const filtered = prev.filter(c => c !== "none")
-      return filtered.includes(id) ? filtered.filter(c => c !== id) : [...filtered, id]
-    })
   }
 
   const handleFinish = async () => {
+    if (!user) return
     setLoading(true)
+    
     try {
-      const { data: { user } } = await supabase.auth.getUser()
-
-      if (!user) {
-        router.push('/sign-in')
-        return
-      }
-
-      const { error } = await supabase
+      const { error: profileError } = await supabase
         .from('user_profiles')
         .upsert({
           user_id: user.id,
           health_goals: selectedGoals,
           conditions: selectedConditions,
           supplement_freq: frequency,
+          is_pro: false,
           updated_at: new Date().toISOString()
         }, { onConflict: 'user_id' })
 
-      if (error) {
-        console.error('Supabase error:', error.message)
-        alert('Error: ' + error.message)
-        return
+      if (profileError) {
+        console.error("Profile Upsert Error:", profileError)
+        throw new Error(`Profile Update Failed: ${profileError.message}`)
+      }
+
+      const { data: existingStack } = await supabase
+        .from('user_stacks')
+        .select('id')
+        .eq('user_id', user.id)
+        .single()
+
+      if (!existingStack) {
+        const { error: stackError } = await supabase
+          .from('user_stacks')
+          .insert({
+            user_id: user.id,
+            name: 'My Stack',
+            is_active: true
+          })
+
+        if (stackError) {
+          console.error('Stack creation error:', stackError)
+          throw new Error('Stack creation failed')
+        }
       }
 
       router.push('/home')
     } catch (error) {
-      console.error('Error saving profile:', error)
-      alert('Error saving profile: ' + error)
+      console.error("Critical Error in handleFinish:", error)
+      const err = error as Error
+      alert(err.message || "Something went wrong. Please try again.")
     } finally {
       setLoading(false)
     }
   }
 
+  const isStepValid = () => {
+    if (step === 1) return selectedGoals.length > 0
+    if (step === 2) return selectedConditions.length > 0
+    return !!frequency
+  }
+
   return (
-    <div style={{
-      minHeight: "100vh",
-      display: "flex",
-      justifyContent: "center",
-      background: "inherit"
-    }}>
-      <div style={{
-        width: "100%",
-        maxWidth: "430px",
-        position: "relative"
-      }}>
-        <main className="min-h-screen bg-gradient-to-b from-[#7B61FF] to-[#4528D6] font-sans flex flex-col">
-          {/* TOP HEADER */}
-          <header className="pt-14 px-6 flex items-center justify-between w-full">
-            <button 
-              onClick={handleBack}
-              className="p-2 -ml-2 text-white hover:bg-white/10 rounded-full transition-colors"
-            >
+    <main className="h-[100dvh] w-full bg-gradient-to-br from-[#7B61FF] to-[#4528D6] font-sans flex flex-col items-center overflow-hidden">
+      <div className="w-full max-w-[430px] flex flex-col flex-1 relative overflow-hidden">
+        <header className="pt-6 px-6 flex items-center justify-between w-full">
+            <button onClick={() => step > 1 ? navigate(step - 1) : router.back()} className="p-2 -ml-2 text-white hover:bg-white/10 rounded-full transition-colors">
               <ChevronLeft className="w-6 h-6" />
             </button>
-            <span className="text-white/60 text-sm font-medium">
-              {step} of 3
-            </span>
-          </header>
+            <div className="bg-white/20 rounded-full px-3 py-1 text-white/90 text-xs font-semibold tracking-wide">{step} of 3</div>
+        </header>
 
-          {/* CONTENT AREA */}
-          <div className="flex-1 flex flex-col items-center justify-center px-6 py-10">
-            <AnimatePresence mode="wait">
+        <div className="px-6 mt-3 mb-6">
+            <div className="w-full h-1 bg-white/20 rounded-full overflow-hidden">
+                <motion.div className="h-full bg-white shadow-[0_0_10px_rgba(255,255,255,0.5)]" initial={{ width: 0 }} animate={{ width: `${(step / 3) * 100}%` }} transition={{ duration: 0.4, ease: "easeInOut" }} />
+            </div>
+        </div>
+
+        <div className="flex-1 flex flex-col items-center justify-center px-6 pb-6 -mt-8">
+          <div className="flex flex-col items-center text-center mb-8">
+            {step === 1 && (
+              <>
+                <h1 className="text-[22px] font-bold text-white mb-3 tracking-tight">What’s your main health goal?</h1>
+                <p className="text-white/80 text-[15px] font-normal leading-relaxed">Choose the area you want to improve most.</p>
+              </>
+            )}
+            {step === 2 && (
+              <>
+                <h1 className="text-[22px] font-bold text-white mb-3 tracking-tight">Do you have any health conditions?</h1>
+                <p className="text-white/80 text-[15px] font-normal leading-relaxed">This helps us detect possible supplement conflicts.</p>
+              </>
+            )}
+            {step === 3 && (
+              <>
+                <h1 className="text-[20px] font-bold text-white mb-2 leading-tight tracking-tight">How often do you take supplements?</h1>
+                <p className="text-white/80 text-[14px] font-normal leading-relaxed px-4">Your routine helps personalize your stack analysis.</p>
+              </>
+            )}
+          </div>
+          
+          <AnimatePresence mode="wait" initial={false} custom={direction}>
+            <motion.div
+              key={step}
+              custom={direction}
+              variants={{
+                enter: (dir: number) => ({ x: dir > 0 ? 30 : -30, opacity: 0 }),
+                center: { x: 0, opacity: 1 },
+                exit: (dir: number) => ({ x: dir > 0 ? -30 : 30, opacity: 0 })
+              }}
+              initial="enter" animate="center" exit="exit"
+              transition={{ duration: 0.35, ease: "easeOut" }}
+              className="w-full flex flex-col items-center"
+            >
               {step === 1 && (
-                <motion.div
-                  key="step1"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ duration: 0.3 }}
-                  className="w-full flex flex-col items-center gap-8"
-                >
-                  <div className="text-center space-y-2">
-                    <h1 className="text-white font-bold text-2xl">
-                      What are your health goals?
-                    </h1>
-                    <p className="text-white/65 text-sm">
-                      Select all that apply
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3 w-full mt-4">
-                    {GOALS.map((goal) => (
-                      <button
-                        key={goal.id}
-                        onClick={() => toggleGoal(goal.id)}
-                        className={cn(
-                          "rounded-2xl py-4 px-4 text-center transition-all border",
-                          selectedGoals.includes(goal.id)
-                            ? "bg-white text-[#7B61FF] font-semibold border-white shadow-lg"
-                            : "bg-white/15 text-white border-white/20 hover:bg-white/20"
-                        )}
-                      >
-                        {goal.label}
-                      </button>
-                    ))}
-                  </div>
-                </motion.div>
+                <div className="w-full grid grid-cols-2 gap-3">
+                  {GOALS.map((g, i) => (
+                    <motion.button key={g.id} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} onClick={() => toggleGoal(g.id)} className={cn("rounded-2xl py-5 border-2 transition-all relative overflow-hidden", selectedGoals.includes(g.id) ? "bg-white border-white text-[#7B61FF] shadow-[0_4px_20px_rgba(0,0,0,0.15)]" : "bg-white/10 border-white/20 text-white hover:bg-white/20")}>
+                      <span className="font-semibold text-sm">{g.label}</span>
+                      {selectedGoals.includes(g.id) && <div className="absolute top-2 right-2 w-5 h-5 bg-[#7B61FF] text-white rounded-full flex items-center justify-center shadow-md"><Check size={12} /></div>}
+                    </motion.button>
+                  ))}
+                </div>
               )}
 
               {step === 2 && (
-                <motion.div
-                  key="step2"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ duration: 0.3 }}
-                  className="w-full flex flex-col items-center gap-8"
-                >
-                  <div className="text-center space-y-2">
-                    <h1 className="text-white font-bold text-2xl">
-                      Any health conditions?
-                    </h1>
-                    <p className="text-white/65 text-sm max-w-[280px] mx-auto">
-                      Optional — helps us flag relevant conflicts
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3 w-full mt-4">
-                    {CONDITIONS.map((condition) => (
-                      <button
-                        key={condition.id}
-                        onClick={() => toggleCondition(condition.id)}
-                        className={cn(
-                          "rounded-2xl py-4 px-4 text-center transition-all border",
-                          selectedConditions.includes(condition.id)
-                            ? "bg-white text-[#7B61FF] font-semibold border-white shadow-lg"
-                            : "bg-white/15 text-white border-white/20 hover:bg-white/20"
-                        )}
-                      >
-                        {condition.label}
-                      </button>
-                    ))}
-                  </div>
-                </motion.div>
+                <div className="w-full grid grid-cols-2 gap-3">
+                  {CONDITIONS.map((c, i) => (
+                    <motion.button key={c.id} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} onClick={() => toggleCondition(c.id)} className={cn("rounded-2xl py-5 border-2 transition-all relative overflow-hidden", selectedConditions.includes(c.id) ? "bg-white border-white text-[#7B61FF] shadow-[0_4px_20px_rgba(0,0,0,0.15)]" : "bg-white/10 border-white/20 text-white hover:bg-white/20")}>
+                      <span className="font-semibold text-sm">{c.label}</span>
+                      {selectedConditions.includes(c.id) && <div className="absolute top-2 right-2 w-5 h-5 bg-[#7B61FF] text-white rounded-full flex items-center justify-center shadow-md"><Check size={12} /></div>}
+                    </motion.button>
+                  ))}
+                </div>
               )}
 
               {step === 3 && (
-                <motion.div
-                  key="step3"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ duration: 0.3 }}
-                  className="w-full flex flex-col items-center gap-8"
-                >
-                  <div className="text-center">
-                    <h1 className="text-white font-bold text-2xl">
-                      How often do you take supplements?
-                    </h1>
-                  </div>
-
-                  <div className="flex flex-col gap-3 w-full mt-4">
-                    {FREQUENCIES.map((freq) => (
-                      <button
-                        key={freq.id}
-                        onClick={() => setFrequency(freq.id)}
-                        className={cn(
-                          "rounded-2xl py-4 px-5 flex flex-col items-start gap-1 transition-all border",
-                          frequency === freq.id
-                            ? "bg-white text-[#7B61FF] border-white shadow-lg"
-                            : "bg-white/15 text-white border-white/20 hover:bg-white/20"
-                        )}
-                      >
-                        <span className="font-semibold text-base">{freq.title}</span>
-                        <span className={cn(
-                          "text-sm opacity-60",
-                          frequency === freq.id ? "text-[#7B61FF]" : "text-white"
-                        )}>
-                          {freq.sub}
-                        </span>
-                      </button>
+                <div className="w-full flex flex-col gap-2.5">
+                    {FREQUENCIES.map((f, i) => (
+                        <motion.button key={f.id} whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.98 }} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }} onClick={() => setFrequency(f.id)} className={cn("rounded-2xl px-5 py-4 flex items-center justify-between border-2 transition-all", frequency === f.id ? "bg-white border-white text-[#7B61FF] shadow-lg" : "bg-white/10 border-white/10 text-white hover:bg-white/15")}>
+                            <div>
+                                <p className="font-semibold text-sm">{f.title}</p>
+                                <p className={cn("text-[12px] opacity-70 mt-0.5", frequency === f.id ? "text-[#7B61FF]/80" : "text-white/70")}>{f.sub}</p>
+                            </div>
+                            <div className={cn("w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors", frequency === f.id ? "bg-[#7B61FF] border-transparent" : "border-white/30")}>
+                                {frequency === f.id && <Check size={10} className="text-white" />}
+                            </div>
+                        </motion.button>
                     ))}
-                  </div>
-                </motion.div>
+                </div>
               )}
-            </AnimatePresence>
-          </div>
+            </motion.div>
+          </AnimatePresence>
+        </div>
 
-          {/* BOTTOM ACTION */}
-          <footer className="pb-12 px-6 w-full">
-            <button
-              onClick={step === 3 ? handleFinish : () => setStep(step + 1)}
-              disabled={loading || (step === 3 && !frequency)}
-              className={cn(
-                "flex h-14 w-full items-center justify-center rounded-2xl bg-white",
-                "text-base font-bold text-[#7B61FF] transition-all",
-                "active:scale-95 shadow-lg shadow-black/10 disabled:opacity-50"
-              )}
+        <footer className="px-6 pb-10 w-full">
+            <motion.button 
+                whileHover={{ scale: 1.01 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={step === 3 ? handleFinish : () => navigate(step + 1)} 
+                disabled={!isStepValid() || loading}
+                className="h-14 w-full rounded-2xl bg-white text-[17px] font-bold text-[#7B61FF] shadow-[0_8px_24px_rgba(0,0,0,0.2)] disabled:bg-white/50 disabled:text-[#7B61FF]/50 transition-all flex items-center justify-center gap-2"
             >
-              {loading ? (
-                <Loader2 className="w-6 h-6 animate-spin" />
-              ) : (
-                step === 3 ? "Finish Setup" : "Continue"
-              )}
-            </button>
-          </footer>
-        </main>
+                {loading ? (
+                    <>
+                        <Loader2 className="w-5 h-5 animate-spin" />
+                        Saving...
+                    </>
+                ) : (
+                    step === 3 ? "Finish Setup" : "Continue"
+                )}
+            </motion.button>
+        </footer>
       </div>
-    </div>
+    </main>
   )
 }

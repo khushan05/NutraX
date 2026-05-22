@@ -19,8 +19,8 @@ const SLIDES = [
   },
   {
     image: "/assets/illustrations/slide-trophy.png",
-    title: "Your Stack Score",
-    sub: "Share your grade and compete with friends.",
+    title: "Optimize Your Routine",
+    sub: "See how your stack performs as a complete system.",
   },
 ]
 
@@ -38,40 +38,17 @@ export default function FeaturesPage() {
     }
   }
 
-  const handleSkip = () => {
-    router.push("/sign-up")
-  }
 
   return (
-    <div style={{
-      minHeight: "100vh",
-      display: "flex",
-      justifyContent: "center",
-      background: "inherit"
-    }}>
-      <div style={{
-        width: "100%",
-        maxWidth: "430px",
-        position: "relative"
-      }}>
-        <main
-          className={cn(
-            "flex min-h-screen flex-col justify-between px-6 py-16",
-            "bg-gradient-to-b from-[#7B61FF] to-[#4528D6] font-sans"
-          )}
-        >
-          {/* TOP: Skip Button */}
-          <div className="flex justify-end w-full">
-            <button
-              onClick={handleSkip}
-              className="text-sm font-medium text-white/60 hover:text-white transition-colors cursor-pointer"
-            >
-              Skip
-            </button>
-          </div>
+    <div className="min-h-svh w-full bg-[#E5E7EB] flex items-center justify-center font-sans">
+      <div className="w-full max-w-[430px] h-[100dvh] bg-gradient-to-b from-[#7B61FF] to-[#4528D6] relative overflow-hidden md:rounded-3xl md:shadow-2xl flex flex-col">
+        <main className="flex flex-col flex-1 justify-between px-6 py-8 -mt-10">
+
+          {/* TOP: Empty space placeholder for removed Skip button */}
+          <div className="h-6"></div>
 
           {/* MIDDLE: Slides */}
-          <div className="flex-1 flex flex-col items-center justify-center relative overflow-hidden">
+          <div className="flex-1 flex flex-col items-center justify-center">
             <AnimatePresence mode="wait">
               <motion.div
                 key={currentSlide}
@@ -79,7 +56,7 @@ export default function FeaturesPage() {
                 animate={{ x: 0, opacity: 1 }}
                 exit={{ x: -50, opacity: 0 }}
                 transition={{ duration: 0.3, ease: "easeOut" }}
-                className="flex flex-col items-center gap-6 w-full"
+                className="flex flex-col items-center gap-4 w-full"
               >
                 <div className="relative w-[180px] h-[180px]">
                   <Image
@@ -91,11 +68,11 @@ export default function FeaturesPage() {
                   />
                 </div>
 
-                <div className="flex flex-col items-center gap-2">
+                <div className="flex flex-col items-center gap-1">
                   <h2 className="text-[28px] font-bold text-white text-center leading-tight">
                     {SLIDES[currentSlide].title}
                   </h2>
-                  <p className="text-[15px] font-normal text-white/65 text-center max-w-[280px] leading-relaxed">
+                  <p className="text-[15px] font-normal text-white/70 text-center max-w-[280px] leading-relaxed">
                     {SLIDES[currentSlide].sub}
                   </p>
                 </div>
@@ -104,9 +81,9 @@ export default function FeaturesPage() {
           </div>
 
           {/* BOTTOM: Indicators and Button */}
-          <div className="flex flex-col items-center w-full">
+          <div className="flex flex-col items-center w-full mt-4">
             {/* Dot Indicators */}
-            <div className="flex justify-center items-center gap-2 mb-8">
+            <div className="flex justify-center items-center gap-2 mb-6">
               {SLIDES.map((_, index) => (
                 <div
                   key={index}
