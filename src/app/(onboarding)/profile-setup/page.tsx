@@ -104,7 +104,6 @@ export default function ProfileSetupPage() {
         }, { onConflict: 'user_id' })
 
       if (profileError) {
-        console.error("Profile Upsert Error:", profileError)
         throw new Error(`Profile Update Failed: ${profileError.message}`)
       }
 
@@ -124,14 +123,12 @@ export default function ProfileSetupPage() {
           })
 
         if (stackError) {
-          console.error('Stack creation error:', stackError)
           throw new Error('Stack creation failed')
         }
       }
 
       router.push('/home')
     } catch (error) {
-      console.error("Critical Error in handleFinish:", error)
       const err = error as Error
       alert(err.message || "Something went wrong. Please try again.")
     } finally {
@@ -147,7 +144,12 @@ export default function ProfileSetupPage() {
 
   return (
     <main className="h-[100dvh] w-full bg-gradient-to-br from-[#7B61FF] to-[#4528D6] font-sans flex flex-col items-center overflow-hidden">
-      <div className="w-full max-w-[430px] flex flex-col flex-1 relative overflow-hidden">
+      <motion.div 
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3, ease: 'easeOut' }}
+        className="w-full max-w-[430px] flex flex-col flex-1 relative overflow-hidden"
+      >
         <header className="pt-6 px-6 flex items-center justify-between w-full">
             <button onClick={() => step > 1 ? navigate(step - 1) : router.back()} className="p-2 -ml-2 text-white hover:bg-white/10 rounded-full transition-colors">
               <ChevronLeft className="w-6 h-6" />
@@ -199,7 +201,21 @@ export default function ProfileSetupPage() {
               {step === 1 && (
                 <div className="w-full grid grid-cols-2 gap-3">
                   {GOALS.map((g, i) => (
-                    <motion.button key={g.id} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} onClick={() => toggleGoal(g.id)} className={cn("rounded-2xl py-5 border-2 transition-all relative overflow-hidden", selectedGoals.includes(g.id) ? "bg-white border-white text-[#7B61FF] shadow-[0_4px_20px_rgba(0,0,0,0.15)]" : "bg-white/10 border-white/20 text-white hover:bg-white/20")}>
+                    <motion.button 
+                      key={g.id} 
+                      whileHover={{ scale: 1.02 }} 
+                      whileTap={{ scale: 0.97 }} 
+                      initial={{ opacity: 0, y: 10 }} 
+                      animate={{ opacity: 1, y: 0 }} 
+                      transition={{ delay: i * 0.05 }} 
+                      onClick={() => toggleGoal(g.id)} 
+                      className={cn("rounded-2xl py-5 border-2 transition-all relative overflow-hidden", selectedGoals.includes(g.id) ? "bg-white border-white text-[#7B61FF] shadow-[0_4px_20px_rgba(0,0,0,0.15)]" : "bg-white/10 border-white/20 text-white hover:bg-white/20")}
+                      style={{ 
+                        WebkitTapHighlightColor: "transparent",
+                        WebkitBackfaceVisibility: "hidden",
+                        transform: "translateZ(0)"
+                      }}
+                    >
                       <span className="font-semibold text-sm">{g.label}</span>
                       {selectedGoals.includes(g.id) && <div className="absolute top-2 right-2 w-5 h-5 bg-[#7B61FF] text-white rounded-full flex items-center justify-center shadow-md"><Check size={12} /></div>}
                     </motion.button>
@@ -210,7 +226,21 @@ export default function ProfileSetupPage() {
               {step === 2 && (
                 <div className="w-full grid grid-cols-2 gap-3">
                   {CONDITIONS.map((c, i) => (
-                    <motion.button key={c.id} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} onClick={() => toggleCondition(c.id)} className={cn("rounded-2xl py-5 border-2 transition-all relative overflow-hidden", selectedConditions.includes(c.id) ? "bg-white border-white text-[#7B61FF] shadow-[0_4px_20px_rgba(0,0,0,0.15)]" : "bg-white/10 border-white/20 text-white hover:bg-white/20")}>
+                    <motion.button 
+                      key={c.id} 
+                      whileHover={{ scale: 1.02 }} 
+                      whileTap={{ scale: 0.97 }} 
+                      initial={{ opacity: 0, y: 10 }} 
+                      animate={{ opacity: 1, y: 0 }} 
+                      transition={{ delay: i * 0.05 }} 
+                      onClick={() => toggleCondition(c.id)} 
+                      className={cn("rounded-2xl py-5 border-2 transition-all relative overflow-hidden", selectedConditions.includes(c.id) ? "bg-white border-white text-[#7B61FF] shadow-[0_4px_20px_rgba(0,0,0,0.15)]" : "bg-white/10 border-white/20 text-white hover:bg-white/20")}
+                      style={{ 
+                        WebkitTapHighlightColor: "transparent",
+                        WebkitBackfaceVisibility: "hidden",
+                        transform: "translateZ(0)"
+                      }}
+                    >
                       <span className="font-semibold text-sm">{c.label}</span>
                       {selectedConditions.includes(c.id) && <div className="absolute top-2 right-2 w-5 h-5 bg-[#7B61FF] text-white rounded-full flex items-center justify-center shadow-md"><Check size={12} /></div>}
                     </motion.button>
@@ -221,7 +251,21 @@ export default function ProfileSetupPage() {
               {step === 3 && (
                 <div className="w-full flex flex-col gap-2.5">
                     {FREQUENCIES.map((f, i) => (
-                        <motion.button key={f.id} whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.98 }} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }} onClick={() => setFrequency(f.id)} className={cn("rounded-2xl px-5 py-4 flex items-center justify-between border-2 transition-all", frequency === f.id ? "bg-white border-white text-[#7B61FF] shadow-lg" : "bg-white/10 border-white/10 text-white hover:bg-white/15")}>
+                        <motion.button 
+                          key={f.id} 
+                          whileHover={{ scale: 1.02 }} 
+                          whileTap={{ scale: 0.97 }} 
+                          initial={{ opacity: 0, y: 10 }} 
+                          animate={{ opacity: 1, y: 0 }} 
+                          transition={{ delay: i * 0.04 }} 
+                          onClick={() => setFrequency(f.id)} 
+                          className={cn("rounded-2xl px-5 py-4 flex items-center justify-between border-2 transition-all overflow-hidden", frequency === f.id ? "bg-white border-white text-[#7B61FF] shadow-lg" : "bg-white/10 border-white/10 text-white hover:bg-white/15")}
+                          style={{ 
+                            WebkitTapHighlightColor: "transparent",
+                            WebkitBackfaceVisibility: "hidden",
+                            transform: "translateZ(0)"
+                          }}
+                        >
                             <div>
                                 <p className="font-semibold text-sm">{f.title}</p>
                                 <p className={cn("text-[12px] opacity-70 mt-0.5", frequency === f.id ? "text-[#7B61FF]/80" : "text-white/70")}>{f.sub}</p>
@@ -239,11 +283,16 @@ export default function ProfileSetupPage() {
 
         <footer className="px-6 pb-10 w-full">
             <motion.button 
-                whileHover={{ scale: 1.01 }}
-                whileTap={{ scale: 0.95 }}
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.97 }}
                 onClick={step === 3 ? handleFinish : () => navigate(step + 1)} 
                 disabled={!isStepValid() || loading}
-                className="h-14 w-full rounded-2xl bg-white text-[17px] font-bold text-[#7B61FF] shadow-[0_8px_24px_rgba(0,0,0,0.2)] disabled:bg-white/50 disabled:text-[#7B61FF]/50 transition-all flex items-center justify-center gap-2"
+                className="h-14 w-full rounded-2xl bg-white text-[17px] font-bold text-[#7B61FF] shadow-[0_8px_24px_rgba(0,0,0,0.2)] disabled:bg-white/50 disabled:text-[#7B61FF]/50 transition-all flex items-center justify-center gap-2 overflow-hidden"
+                style={{ 
+                  WebkitTapHighlightColor: "transparent",
+                  WebkitBackfaceVisibility: "hidden",
+                  transform: "translateZ(0)"
+                }}
             >
                 {loading ? (
                     <>
@@ -255,7 +304,7 @@ export default function ProfileSetupPage() {
                 )}
             </motion.button>
         </footer>
-      </div>
+      </motion.div>
     </main>
   )
 }

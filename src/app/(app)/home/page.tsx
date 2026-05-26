@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { useRouter } from "next/navigation"
+import { useRouter, usePathname } from "next/navigation"
 import Link from "next/link"
 import Image from "next/image"
 import { motion, AnimatePresence } from "framer-motion"
@@ -16,13 +16,16 @@ import {
   Plus,
   Star,
   Clock,
-  ChevronRight
+  ChevronRight,
+  X
 } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { Card } from "@/components/ui/card"
 import { cn, getVitaImage } from "@/lib/utils"
 import { Toast, ToastType } from "@/components/shared/toast"
 import { useAppStore } from "@/stores/app-store"
+import { SkeletonCard, SkeletonText } from "@/components/ui/skeleton"
+import { ErrorState } from "@/components/shared/error-state"
 
 // Types
 type StackItem = {
@@ -71,6 +74,7 @@ const getHomeSubtitle = (score: number) => {
 
 export default function HomePage() {
   const router = useRouter()
+  const pathname = usePathname()
   const supabase = createClient()
   
   const { 
@@ -90,6 +94,7 @@ export default function HomePage() {
   const [sheetOpen, setSheetOpen] = useState(false)
   const [isRemoving, setIsRemoving] = useState(false)
   const [toast, setToast] = useState<{title: string, subtitle?: string, type: ToastType} | null>(null)
+  const [error, setError] = useState(false)
 
   const score = analysis?.overall_score ?? null
   const conflicts = (analysis?.conflicts || []) as unknown as Conflict[]
@@ -100,25 +105,31 @@ export default function HomePage() {
   }
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setMounted(true)
-    }, 0)
-    return () => clearTimeout(timer)
+    setMounted(true)
   }, [])
 
   useEffect(() => {
     if (mounted) {
-      loadStackAndAnalysis()
-      
-      const loadUser = async () => {
-        const { data: { user } } = await supabase.auth.getUser()
-        if (user) {
-          const fullName = user.user_metadata?.full_name || user.email?.split('@')[0] || 'User'
-          setUserName(fullName)
-          setUserInitial(fullName.charAt(0).toUpperCase())
+      const initPage = async () => {
+        try {
+          await Promise.all([
+            loadStackAndAnalysis(),
+            (async () => {
+              const { data: { user }, error: userError } = await supabase.auth.getUser()
+              if (userError) throw userError
+              if (user) {
+                const fullName = user.user_metadata?.full_name || user.email?.split('@')[0] || 'User'
+                setUserName(fullName)
+                setUserInitial(fullName.charAt(0).toUpperCase())
+              }
+            })()
+          ])
+        } catch (err) {
+          setError(true)
         }
       }
-      loadUser()
+      
+      initPage()
     }
   }, [mounted, loadStackAndAnalysis, supabase])
 
@@ -137,6 +148,32 @@ export default function HomePage() {
     return { label: 'Good Pair', class: 'bg-[#DCFCE7] text-[#16A34A]', icon: ShieldCheck }
   }
 
+  if (error) return <ErrorState />
+
+  if (isLoading) return (
+    <div className="max-w-[430px] mx-auto p-5 bg-[#F8F7FF] min-h-screen">
+      <SkeletonText width="w-48" />
+      <div className="mt-2 mb-6">
+        <SkeletonText width="w-64" />
+      </div>
+      <SkeletonCard height="h-[155px]" />
+      <div className="mt-6 mb-3">
+        <SkeletonText width="w-32" />
+      </div>
+      <div className="grid grid-cols-3 gap-3">
+        <SkeletonCard height="h-24" />
+        <SkeletonCard height="h-24" />
+        <SkeletonCard height="h-24" />
+      </div>
+      <div className="mt-6 mb-3">
+        <SkeletonText width="w-40" />
+      </div>
+      <SkeletonCard height="h-16" />
+      <SkeletonCard height="h-16 mt-3" />
+      <SkeletonCard height="h-16 mt-3" />
+    </div>
+  )
+
   return (
     <div className="min-h-screen bg-[#F8F7FF] flex justify-center pb-24 font-sans">
       {/* Toast */}
@@ -146,7 +183,12 @@ export default function HomePage() {
         )}
       </AnimatePresence>
 
-      <div className="w-full max-w-[430px] flex flex-col min-h-screen pb-safe">
+      <motion.div 
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3, ease: 'easeOut' }}
+        className="w-full max-w-[430px] flex flex-col min-h-screen pb-safe"
+      >
 
         <header className="px-5 pt-10 pb-5 flex flex-col gap-2">
           <div
@@ -168,28 +210,12 @@ export default function HomePage() {
         </header>
 
         {/* HERO CARD */}
-        {isLoading ? (
+        {score !== null && stackItems.length > 0 ? (
           <div className="mx-5 mb-6">
-            <div className="bg-white rounded-[32px] p-6 shadow-sm border border-gray-50 flex flex-col gap-4 animate-pulse" style={{ minHeight: '160px' }}>
-              <div className="flex items-center gap-2">
-                <div className="w-20 h-4 bg-gray-100 rounded-full" />
-                <div className="w-1.5 h-1.5 bg-gray-100 rounded-full" />
-              </div>
-              <div className="flex-1">
-                <div className="w-48 h-6 bg-gray-100 rounded-lg mb-2" />
-                <div className="w-64 h-4 bg-gray-100 rounded-lg" />
-              </div>
-              <div className="flex justify-between items-end">
-                <div className="w-12 h-8 bg-gray-100 rounded-lg" />
-                <div className="w-24 h-10 bg-gray-100 rounded-xl" />
-              </div>
-            </div>
-          </div>
-        ) : score !== null && stackItems.length > 0 ? (
-          <div className="mx-5 mb-6">
-            <div
+            <motion.div
               onClick={() => router.push('/analysis')}
-              className="bg-gradient-to-br from-[#7B61FF] to-[#4528D6] rounded-[32px] p-6 text-white relative overflow-hidden shadow-xl shadow-purple-200/30 cursor-pointer group active:scale-[0.98] transition-all"
+              whileTap={{ scale: 0.98 }}
+              className="bg-gradient-to-br from-[#7B61FF] to-[#4528D6] rounded-[32px] p-6 text-white relative overflow-hidden shadow-xl shadow-purple-200/30 cursor-pointer group transition-all"
               style={{ minHeight: '160px' }}
             >
               <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -mr-10 -mt-10 blur-3xl pointer-events-none" />
@@ -224,7 +250,7 @@ export default function HomePage() {
                   </button>
                 </div>
               </div>
-            </div>
+            </motion.div>
           </div>
         ) : (
           /* EMPTY STATE */
@@ -257,13 +283,18 @@ export default function HomePage() {
                 </div>
 
                 <div className="mt-auto">
-                  <button
+                  <motion.button
                     onClick={() => router.push('/add')}
-                    className="bg-white text-[#7B61FF] text-[13px] font-bold rounded-2xl px-7 py-3.5 shadow-[0_8px_20px_rgba(0,0,0,0.1)] active:scale-[0.97] transition-all select-none touch-manipulation flex items-center justify-center"
-                    style={{ WebkitTapHighlightColor: "transparent" }}
+                    whileTap={{ scale: 0.98 }}
+                    className="bg-white text-[#7B61FF] text-[13px] font-bold rounded-2xl px-7 py-3.5 shadow-[0_8px_20px_rgba(0,0,0,0.1)] active:scale-[0.97] transition-all select-none touch-manipulation flex items-center justify-center overflow-hidden"
+                    style={{ 
+                      WebkitTapHighlightColor: "transparent",
+                      WebkitBackfaceVisibility: "hidden",
+                      transform: "translateZ(0)"
+                    }}
                   >
                     Build My Stack
-                  </button>
+                  </motion.button>
                 </div>
               </div>
             </div>
@@ -330,8 +361,13 @@ export default function HomePage() {
                     layout
                     key={item.id}
                     onClick={() => { setSelectedItem(item); setSheetOpen(true) }}
-                    className="bg-white rounded-2xl p-4 flex items-center gap-3 shadow-sm cursor-pointer select-none touch-manipulation"
-                    style={{ WebkitTapHighlightColor: "transparent" }}
+                    whileTap={{ scale: 0.98 }}
+                    className="bg-white rounded-2xl p-4 flex items-center gap-3 shadow-sm cursor-pointer select-none touch-manipulation overflow-hidden"
+                    style={{ 
+                      WebkitTapHighlightColor: "transparent",
+                      WebkitBackfaceVisibility: "hidden",
+                      transform: "translateZ(0)"
+                    }}
                   >
                     <div className="w-11 h-11 bg-[#EDE9FF] rounded-xl flex items-center justify-center flex-shrink-0">      
                       <Pill className="text-[#7B61FF]" size={20} />
@@ -352,9 +388,10 @@ export default function HomePage() {
         </section>
 
             {/* SUPPLEMENT DETAIL SHEET */}
-            {sheetOpen && selectedItem && (
-              <>
-                <motion.div
+            <AnimatePresence>
+              {sheetOpen && selectedItem && (
+                <>
+                  <motion.div
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
@@ -368,7 +405,7 @@ export default function HomePage() {
                   initial={{ y: '100%' }}
                   animate={{ y: 0 }}
                   exit={{ y: '100%' }}
-                  transition={{ type: "spring", damping: 30, stiffness: 300, mass: 1 }}
+                  transition={{ type: "spring", damping: 25, stiffness: 300 }}
                   onClick={(e) => e.stopPropagation()}
                   className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white rounded-t-[32px] z-50 flex flex-col max-h-[85vh] overflow-hidden"
                   style={{ willChange: "transform" }}
@@ -385,11 +422,17 @@ export default function HomePage() {
 
                   {/* FIXED HEADER */}
                   <div className="pt-4 pb-2 flex-shrink-0 relative z-10">
-                    <div className="w-12 h-1.5 bg-gray-200 rounded-full mx-auto"/>
+                    <div className="w-10 h-1 bg-gray-200 rounded-full mx-auto mb-5"/>
+                    <button 
+                      onClick={() => setSheetOpen(false)}
+                      className="absolute top-4 right-6 w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 active:scale-90 transition-transform"
+                    >
+                      <X size={18} />
+                    </button>
                   </div>
 
                   {/* SCROLLABLE CONTENT */}
-                  <div className="flex-1 overflow-y-auto px-6 py-4 relative z-10">
+                  <div className="flex-1 overflow-y-auto px-6 py-4 pb-10 relative z-10">
                     <div className="flex items-center gap-4 mb-8">
                       <div className="w-14 h-14 bg-[#EDE9FF] rounded-2xl flex items-center justify-center">
                         <Pill className="text-[#7B61FF]" size={28} />
@@ -457,7 +500,7 @@ export default function HomePage() {
                       </div>
                     </div>
 
-                    <p className="text-[10px] leading-relaxed text-[#9CA3AF] text-center mb-4 px-4">
+                    <p className="text-[10px] leading-relaxed text-[#9CA3AF] text-center mb-6 px-4">
                       AI-generated guidance. Always consult a healthcare
                       professional before changing your supplement routine.
                     </p>
@@ -465,8 +508,8 @@ export default function HomePage() {
 
                   {/* STICKY FOOTER */}
                   <div
-                    className="p-6 pt-2 bg-white flex-shrink-0 relative z-10"
-                    style={{ paddingBottom: 'calc(24px + env(safe-area-inset-bottom))' }}
+                    className="p-6 pt-0 bg-white flex-shrink-0 relative z-10"
+                    style={{ paddingBottom: 'calc(32px + env(safe-area-inset-bottom))' }}
                   >
                     <button
                       onClick={async () => {
@@ -495,7 +538,6 @@ export default function HomePage() {
                           }
 
                         } catch (err) {
-                          console.error('Background remove error:', err)
                           // Rollback on failure
                           setStackItems(previousItems)
                           showToast("Action failed", `Could not remove ${itemToRemove.supplements_master.name}`, "error")
@@ -515,37 +557,52 @@ export default function HomePage() {
                       Close
                     </button>
                   </div>
-                </motion.div>            </>
+                </motion.div>
+              </>
             )}
+          </AnimatePresence>
 
         <nav className="fixed bottom-0 w-full max-w-[430px] bg-white/95 backdrop-blur-sm border-t border-gray-100 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] px-4 py-3 flex justify-around items-center z-50" style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}>
             {[
               { icon: LayoutDashboard, label: 'Home', path: '/home' },
               { icon: Plus, label: '', path: '/add', special: true },
-              { icon: Star, label: 'Insights', path: '/insights' },
               { icon: BarChart3, label: 'Analysis', path: '/analysis' },
+              { icon: Star, label: 'Insights', path: '/insights' },
               { icon: Clock, label: 'History', path: '/history' }
-            ].map((tab) => (
-              <Link 
-                key={tab.path} 
-                href={tab.path} 
-                className={`flex flex-col items-center gap-1 transition-colors ${tab.path === '/home' ? 'text-[#7B61FF]' : 'text-[#9CA3AF]'}`}
-              >
-                {tab.special ? (
-                  <div className="w-14 h-14 bg-[#7B61FF] rounded-full shadow-lg flex items-center justify-center active:scale-95 transition-transform">
-                    <Plus size={24} color="white" />
-                  </div>
-                ) : (
-                  <>
-                    <tab.icon size={22} />
-                    <span className="text-[10px] font-medium">{tab.label}</span>
-                  </>
-                )}        
-                {tab.path === '/home' && <div className="w-1 h-1 rounded-full bg-[#7B61FF] mt-0.5" />}
-              </Link>
-            ))}
+            ].map((tab) => {
+              const isActive = pathname === tab.path
+              return (
+                <Link 
+                  key={tab.path} 
+                  href={tab.path} 
+                  prefetch={true}
+                  className={cn(
+                    "flex flex-col items-center gap-1 transition-colors",
+                    isActive ? "text-[#7B61FF]" : "text-[#9CA3AF]"
+                  )}
+                >
+                  {tab.special ? (
+                    <motion.div 
+                      whileTap={{ scale: 0.95 }}
+                      className="w-14 h-14 bg-[#7B61FF] rounded-full shadow-lg flex items-center justify-center transition-transform"
+                    >
+                      <Plus size={24} color="white" />
+                    </motion.div>
+                  ) : (
+                    <motion.div 
+                      whileTap={{ scale: 0.92 }}
+                      className="flex flex-col items-center gap-1"
+                    >
+                      <tab.icon size={22} />
+                      <span className="text-[10px] font-medium">{tab.label}</span>
+                    </motion.div>
+                  )}        
+                  {isActive && !tab.special && <div className="w-1 h-1 rounded-full bg-[#7B61FF] mt-0.5" />}
+                </Link>
+              )
+            })}
         </nav>
-      </div>
+      </motion.div>
     </div>
   )
 }

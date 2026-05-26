@@ -89,9 +89,9 @@ export default function SignUpPage() {
       }}>
         <main className="min-h-screen bg-white flex items-center justify-center px-6 font-sans">
           <motion.div
-            initial={{ opacity: 0, y: 10 }}
+            initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
+            transition={{ duration: 0.3, ease: 'easeOut' }}
             className="w-full max-w-sm flex flex-col gap-6 mt-[-40px]"
           >
             {/* 1. Logo + Title */}
@@ -115,11 +115,13 @@ export default function SignUpPage() {
             </div>
 
             {/* 2. Google Button */}
-            <button
+            <motion.button
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.97 }}
               onClick={handleGoogleSignUp}
               className={cn(
                 "flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-gray-200 bg-white transition-all",
-                "hover:bg-gray-50 active:scale-[0.98] cursor-pointer"
+                "hover:bg-gray-50 cursor-pointer"
               )}
             >
               <svg width="18" height="18" viewBox="0 0 18 18">
@@ -143,7 +145,7 @@ export default function SignUpPage() {
               <span className="text-[15px] font-medium text-[#0F1117]">
                 Continue with Google
               </span>
-            </button>
+            </motion.button>
 
             {/* 3. Divider */}
             <div className="flex items-center gap-3">
@@ -210,7 +212,7 @@ export default function SignUpPage() {
 
               <motion.button
                 whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
+                whileTap={{ scale: 0.97 }}
                 disabled={loading}
                 type="submit"
                 className={cn(

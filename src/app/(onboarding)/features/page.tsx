@@ -42,7 +42,12 @@ export default function FeaturesPage() {
   return (
     <div className="min-h-svh w-full bg-[#E5E7EB] flex items-center justify-center font-sans">
       <div className="w-full max-w-[430px] h-[100dvh] bg-gradient-to-b from-[#7B61FF] to-[#4528D6] relative overflow-hidden md:rounded-3xl md:shadow-2xl flex flex-col">
-        <main className="flex flex-col flex-1 justify-between px-6 py-8 -mt-10">
+        <motion.main 
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, ease: 'easeOut' }}
+          className="flex flex-col flex-1 justify-between px-6 py-8 -mt-10"
+        >
 
           {/* TOP: Empty space placeholder for removed Skip button */}
           <div className="h-6"></div>
@@ -98,18 +103,25 @@ export default function FeaturesPage() {
             </div>
 
             {/* Primary Action Button */}
-            <button
+            <motion.button
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.97 }}
               onClick={handleNext}
               className={cn(
                 "flex h-14 w-full max-w-xs items-center justify-center rounded-2xl bg-white",
                 "text-base font-bold text-[#7B61FF] transition-all",
-                "active:scale-95 hover:scale-[1.02] shadow-lg shadow-black/10 cursor-pointer"
+                "shadow-lg shadow-black/10 cursor-pointer overflow-hidden"
               )}
+              style={{ 
+                WebkitTapHighlightColor: "transparent",
+                WebkitBackfaceVisibility: "hidden",
+                transform: "translateZ(0)"
+              }}
             >
               {isLastSlide ? "Let's Start" : "Next"}
-            </button>
+            </motion.button>
           </div>
-        </main>
+        </motion.main>
       </div>
     </div>
   )

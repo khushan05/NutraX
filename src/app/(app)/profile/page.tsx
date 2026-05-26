@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect, useCallback } from "react"
-import { useRouter } from "next/navigation"
+import { useRouter, usePathname } from "next/navigation"
 import Link from "next/link"
 import { motion, AnimatePresence } from "framer-motion"
 import { useForm } from "react-hook-form"
@@ -16,6 +16,8 @@ import { createClient } from "@/lib/supabase/client"
 import { checkWaitlistStatus, joinWaitlist, WaitlistStatus } from "@/lib/waitlist"
 import { Toast, ToastType } from "@/components/shared/toast"
 import { cn } from "@/lib/utils"
+import { SkeletonCard, SkeletonText } from "@/components/ui/skeleton"
+import { ErrorState } from "@/components/shared/error-state"
 
 // Types & Schemas
 const profileSchema = z.object({
@@ -51,12 +53,12 @@ const Sheet = ({ title, children, onClose, footer }: SheetProps) => (
           initial={{ y: "100%" }} 
           animate={{ y: 0 }} 
           exit={{ y: "100%" }}
-          transition={{ type: "spring", damping: 30, stiffness: 300, mass: 1 }}
+          transition={{ type: "spring", damping: 25, stiffness: 300 }}
           className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white rounded-t-[32px] z-50 flex flex-col max-h-[92vh] overflow-hidden shadow-2xl"
           style={{ willChange: "transform" }}
       >
           <div className="pt-4 pb-2 flex-shrink-0">
-            <div className="w-10 h-1 bg-gray-200 rounded-full mx-auto mb-6" />
+            <div className="w-10 h-1 bg-gray-200 rounded-full mx-auto mb-5" />
             <div className="flex justify-between items-center px-6 mb-4">
                 <h2 className="text-lg font-bold text-[#0F1117]">{title}</h2>
                 <button onClick={onClose} className="p-1 hover:bg-gray-100 rounded-full transition-colors">
@@ -70,7 +72,7 @@ const Sheet = ({ title, children, onClose, footer }: SheetProps) => (
           </div>
 
           {footer && (
-            <div className="p-6 pt-2 bg-white border-t border-gray-50 flex-shrink-0" style={{ paddingBottom: 'calc(24px + env(safe-area-inset-bottom))' }}>
+            <div className="px-6 pt-4 bg-white border-t border-gray-100/50 flex-shrink-0" style={{ paddingBottom: 'calc(20px + env(safe-area-inset-bottom))' }}>
               {footer}
             </div>
           )}
@@ -107,9 +109,15 @@ const EditProfileSheet = ({ initialName, email, onSave, onClose, showToast }: Ed
         onClose={onClose}
         footer={
           <div className="flex flex-col gap-3">
-            <button form="edit-profile-form" type="submit" className="w-full h-14 bg-[#7B61FF] text-white rounded-2xl font-bold shadow-lg shadow-purple-100 active:scale-[0.98] transition-all">
+            <motion.button 
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.97 }}
+              form="edit-profile-form" 
+              type="submit" 
+              className="w-full h-14 bg-[#7B61FF] text-white rounded-2xl font-bold shadow-lg shadow-purple-100 transition-all"
+            >
               Save Changes
-            </button>
+            </motion.button>
             <button type="button" onClick={onClose} className="w-full py-2 text-[11px] font-bold text-[#9CA3AF] uppercase tracking-widest">
               Cancel
             </button>
@@ -139,7 +147,7 @@ interface HealthGoalsSheetProps {
 }
 
 const HealthGoalsSheet = ({ initialGoals, onSave, onClose, showToast }: HealthGoalsSheetProps) => {
-  const allGoals = ['⚡ Energy', '💪 Fitness', '😴 Sleep', '🧠 Focus', '💧 Hydration', '🦴 Bone Health']
+  const allGoals = ['Energy', 'Fitness', 'Sleep', 'Focus', 'Hydration', 'Bone Health']
   const [selected, setSelected] = useState(initialGoals)
   const toggle = (g: string) => setSelected(prev => prev.includes(g) ? prev.filter(x => x !== g) : [...prev, g])
   const saveGoals = async () => {
@@ -159,25 +167,31 @@ const HealthGoalsSheet = ({ initialGoals, onSave, onClose, showToast }: HealthGo
         title="Health Goals" 
         onClose={onClose}
         footer={
-          <button onClick={saveGoals} className="w-full h-14 bg-[#7B61FF] text-white rounded-2xl font-bold shadow-lg shadow-purple-100 active:scale-[0.98] transition-all">
+          <motion.button 
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.97 }}
+            onClick={saveGoals} 
+            className="w-full h-14 bg-[#7B61FF] text-white rounded-2xl font-bold shadow-lg shadow-purple-100 transition-all"
+          >
             Save Goals
-          </button>
+          </motion.button>
         }
       >
-          <div className="flex flex-wrap gap-3 mb-6 pt-2">
+          <div className="flex flex-wrap gap-2.5 mb-6 pt-2">
               {allGoals.map(g => (
-                  <button 
+                  <motion.button 
                     key={g} 
+                    whileTap={{ scale: 0.95 }}
                     onClick={() => toggle(g)} 
                     className={cn(
-                      "px-5 py-3 rounded-2xl border text-sm font-bold transition-all active:scale-95",
+                      "px-5 py-3 rounded-2xl border text-sm font-bold transition-all min-w-[100px] flex-1",
                       selected.includes(g) 
                         ? 'bg-[#7B61FF] text-white border-[#7B61FF] shadow-md shadow-purple-100' 
                         : 'bg-white text-[#6B7280] border-gray-100 hover:border-gray-200 shadow-sm'
                     )}
                   >
                       {g}
-                  </button>
+                  </motion.button>
               ))}
           </div>
       </Sheet>
@@ -200,12 +214,23 @@ const HelpSheet = ({ onClose }: HelpSheetProps) => {
         title="Help & Support" 
         onClose={onClose}
         footer={
-          <button onClick={() => window.open('mailto:support@nutrax.app')} className="w-full h-14 bg-[#7B61FF] text-white rounded-2xl font-bold shadow-lg shadow-purple-100 active:scale-[0.98] transition-all flex items-center justify-center gap-2">
-            <Mail size={18} /> Contact Support
-          </button>
+          <div className="flex flex-col gap-3">
+            <motion.button 
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.97 }}
+              onClick={() => window.open('mailto:nutrax.support@gmail.com')} 
+              className="w-full h-14 bg-[#7B61FF] text-white rounded-2xl font-bold shadow-lg shadow-purple-100 transition-all flex items-center justify-center gap-2"
+            >
+              <Mail size={18} /> Contact Support
+            </motion.button>
+            <p className="text-[10px] leading-normal text-[#9CA3AF]/80 text-center max-w-[260px] mx-auto px-2">
+              Please message us for any questions, issues, supplement concerns, feedback, or support requests. 
+              We typically respond within 24 hours.
+            </p>
+          </div>
         }
       >
-          <div className="flex flex-col gap-4 mb-8 pt-2">
+          <div className="flex flex-col gap-4 mb-2 pt-2">
               {faqs.map((f, i) => (
                   <div key={i} className="border-b border-gray-50 pb-4 last:border-0">
                       <button onClick={() => setOpen(open === i ? null : i)} className="flex justify-between w-full font-bold text-sm text-[#0F1117] text-left gap-4">
@@ -258,9 +283,14 @@ const RateSheet = ({ onClose, showToast }: RateSheetProps) => {
         onClose={onClose}
         footer={
           starRating > 0 && (
-            <button onClick={submitFeedback} className="w-full h-14 bg-[#7B61FF] text-white rounded-2xl font-bold shadow-lg shadow-purple-100 active:scale-[0.98] transition-all">
+            <motion.button 
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.97 }}
+              onClick={submitFeedback} 
+              className="w-full h-14 bg-[#7B61FF] text-white rounded-2xl font-bold shadow-lg shadow-purple-100 transition-all"
+            >
               {starRating >= 4 ? "Submit Review" : "Send Feedback"}
-            </button>
+            </motion.button>
           )
         }
       >
@@ -331,13 +361,13 @@ const WaitlistSheet = ({ email, userId, onJoined, onClose, showToast }: Waitlist
         initial={{ y: "100%" }} 
         animate={{ y: 0 }} 
         exit={{ y: "100%" }}
-        transition={{ type: "spring", damping: 30, stiffness: 300, mass: 1 }}
+        transition={{ type: "spring", damping: 25, stiffness: 300 }}
         className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white rounded-t-[32px] flex flex-col max-h-[92vh] overflow-hidden"
         style={{ willChange: "transform" }}
       >
         {/* Header */}
         <div className="pt-4 pb-2 flex-shrink-0">
-          <div className="w-10 h-1 bg-gray-200 rounded-full mx-auto mb-6" />
+          <div className="w-10 h-1 bg-gray-200 rounded-full mx-auto mb-5" />
           <div className="flex justify-between items-center px-6 mb-4">
             <h2 className="text-lg font-bold text-[#0F1117]">NutraX Pro</h2>
             <button onClick={onClose} className="p-1 hover:bg-gray-100 rounded-full transition-colors">
@@ -347,7 +377,7 @@ const WaitlistSheet = ({ email, userId, onJoined, onClose, showToast }: Waitlist
         </div>
 
         {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto px-6 pb-4">
+        <div className="flex-1 overflow-y-auto px-6 pb-6">
           <div className="flex flex-col items-center text-center mb-8">
             <span className="bg-[#F5F3FF] px-3 py-1 rounded-full text-[10px] font-extrabold tracking-widest text-[#7B61FF] uppercase mb-3">
               Early Access
@@ -381,14 +411,16 @@ const WaitlistSheet = ({ email, userId, onJoined, onClose, showToast }: Waitlist
         </div>
 
         {/* Sticky Footer */}
-        <div className="flex-shrink-0 p-6 pt-4 border-t border-gray-50 bg-white shadow-[0_-8px_30px_rgba(0,0,0,0.02)]" style={{ paddingBottom: 'calc(24px + env(safe-area-inset-bottom))' }}>
-          <button 
+        <div className="flex-shrink-0 px-6 pt-4 border-t border-gray-50 bg-white shadow-[0_-8px_30px_rgba(0,0,0,0.02)]" style={{ paddingBottom: 'calc(20px + env(safe-area-inset-bottom))' }}>
+          <motion.button 
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.97 }}
             onClick={handleJoin}
             disabled={status === 'joining'}
-            className="w-full h-14 bg-[#7B61FF] text-white rounded-2xl font-bold text-sm shadow-lg shadow-purple-200 active:scale-[0.98] transition-all flex items-center justify-center disabled:opacity-70 disabled:active:scale-100"
+            className="w-full h-14 bg-[#7B61FF] text-white rounded-2xl font-bold text-sm shadow-lg shadow-purple-200 transition-all flex items-center justify-center disabled:opacity-70 disabled:active:scale-100"
           >
             {status === 'joining' ? 'Joining...' : 'Join Waitlist'}
-          </button>
+          </motion.button>
           
           <p className="text-center text-[10px] text-[#9CA3AF] mt-4 font-medium uppercase tracking-wide opacity-60">
             Early access only · No payment required
@@ -401,9 +433,12 @@ const WaitlistSheet = ({ email, userId, onJoined, onClose, showToast }: Waitlist
 
 export default function ProfilePage() {
   const router = useRouter()
+  const pathname = usePathname()
   
   // State
-  const [name, setName] = useState("Loading...")
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(false)
+  const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [userId, setUserId] = useState("")
   const [initial, setInitial] = useState("")
@@ -415,41 +450,51 @@ export default function ProfilePage() {
   const [waitlistStatus, setWaitlistStatus] = useState<WaitlistStatus>('not_joined')
 
   const loadData = useCallback(async () => {
-    const supabase = createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return
+    try {
+      setLoading(true)
+      const supabase = createClient()
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) {
+        setLoading(false)
+        return
+      }
 
-    setUserId(user.id)
-    setEmail(user.email || '')
+      setUserId(user.id)
+      setEmail(user.email || '')
 
-    // Waitlist Status
-    const ws = await checkWaitlistStatus(user.id)
-    setWaitlistStatus(ws)
+      // Waitlist Status
+      const ws = await checkWaitlistStatus(user.id)
+      setWaitlistStatus(ws)
 
-    // Profile and User Info
-    const { data: profile } = await supabase.from('user_profiles').select('*').eq('user_id', user.id).maybeSingle()
-    const fullName = user.user_metadata?.full_name || user.email?.split('@')[0] || 'User'
-    setName(fullName)
-    setInitial(fullName.charAt(0).toUpperCase())
-    setGoals(profile?.health_goals || [])
+      // Profile and User Info
+      const { data: profile } = await supabase.from('user_profiles').select('*').eq('user_id', user.id).maybeSingle()
+      const fullName = user.user_metadata?.full_name || user.email?.split('@')[0] || 'User'
+      setName(fullName)
+      setInitial(fullName.charAt(0).toUpperCase())
+      setGoals(profile?.health_goals || [])
 
-    // Stats
-    const { data: stack } = await supabase.from('user_stacks').select('id').eq('user_id', user.id).eq('is_active', true).maybeSingle()
-    
-    let suppCount = 0
-    if (stack) {
-        const { count } = await supabase.from('stack_items').select('*', { count: 'exact', head: true }).eq('stack_id', stack.id)
-        suppCount = count || 0
+      // Stats
+      const { data: stack } = await supabase.from('user_stacks').select('id').eq('user_id', user.id).eq('is_active', true).maybeSingle()
+      
+      let suppCount = 0
+      if (stack) {
+          const { count } = await supabase.from('stack_items').select('*', { count: 'exact', head: true }).eq('stack_id', stack.id)
+          suppCount = count || 0
+      }
+
+      const { count: analysisCount } = await supabase.from('analyses').select('*', { count: 'exact', head: true }).eq('user_id', user.id)
+      const { data: latestAnalysis } = await supabase.from('analyses').select('overall_score').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).maybeSingle()
+      
+      setStats({
+        score: latestAnalysis?.overall_score || 0,
+        supplements: suppCount,
+        analyses: analysisCount || 0
+      })
+    } catch (err) {
+      setError(true)
+    } finally {
+      setLoading(false)
     }
-
-    const { count: analysisCount } = await supabase.from('analyses').select('*', { count: 'exact', head: true }).eq('user_id', user.id)
-    const { data: latestAnalysis } = await supabase.from('analyses').select('overall_score').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).maybeSingle()
-    
-    setStats({
-      score: latestAnalysis?.overall_score || 0,
-      supplements: suppCount,
-      analyses: analysisCount || 0
-    })
   }, [])
 
   useEffect(() => {
@@ -463,7 +508,7 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F7FF] pb-24">
+    <div className="min-h-screen bg-[#F8F7FF] pb-12">
       {/* Toast */}
       <AnimatePresence>
         {toast && (
@@ -471,122 +516,213 @@ export default function ProfilePage() {
         )}
       </AnimatePresence>
 
-      <div className="max-w-[430px] mx-auto pb-24">
-        <header className="px-5 pt-12 pb-4">
-          <h1 className="font-bold text-2xl text-[#0F1117]">Profile</h1>
-          <p className="text-sm text-[#9CA3AF] mt-1">Manage your account</p>
-        </header>
-
-        <div className="mx-5 mb-5 bg-white rounded-3xl p-5 shadow-sm flex items-center gap-4">
-          <div className="w-16 h-16 bg-[#7B61FF] rounded-2xl flex items-center justify-center text-white font-bold text-2xl">{initial}</div>
-          <div>
-            <h2 className="font-bold text-lg text-[#0F1117]">{name}</h2>
-            <p className="text-sm text-[#9CA3AF] mt-0.5">{email}</p>
-            <div onClick={() => setActiveSheet('edit')} className="bg-[#EDE9FF] text-[#7B61FF] text-xs font-medium px-3 py-1 rounded-full w-fit mt-2 cursor-pointer">Edit Profile</div>
-          </div>
+      {error ? (
+        <div className="max-w-[430px] mx-auto pt-20 px-5">
+          <ErrorState />
         </div>
+      ) : loading ? (
+        <div className="max-w-[430px] mx-auto p-5 pt-12">
+          <header className="mb-8">
+            <div className="h-8 w-32 bg-gray-200 rounded-lg animate-pulse mb-2" />
+            <div className="h-4 w-48 bg-gray-200 rounded-lg animate-pulse" />
+          </header>
+          <SkeletonCard height="h-24" />
+          <SkeletonCard height="h-20 mt-4" />
+          <SkeletonCard height="h-32 mt-4" />
+          <SkeletonCard height="h-48 mt-4" />
+        </div>
+      ) : (
+        <motion.div 
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, ease: 'easeOut' }}
+          className="max-w-[430px] mx-auto pb-12"
+        >
+          <header className="px-5 pt-12 pb-4">
+            <h1 className="font-bold text-2xl text-[#0F1117]">Profile</h1>
+            <p className="text-sm text-[#9CA3AF] mt-1">Manage your account</p>
+          </header>
 
-        <div className="mx-5 mb-5 grid grid-cols-3 gap-3">
-          {[ { val: stats.score.toString(), lbl: 'Current Score' }, { val: stats.supplements.toString(), lbl: 'Supplements' }, { val: stats.analyses.toString(), lbl: 'Analyses' } ].map((s, i) => (
-            <div key={i} className="bg-white rounded-2xl p-3 text-center shadow-sm">
-              <p className={`font-bold text-xl ${i === 0 ? 'text-[#7B61FF]' : 'text-[#0F1117]'}`}>{s.val}</p>
-              <p className="text-xs text-[#9CA3AF] mt-1">{s.lbl}</p>
+          <motion.div 
+            whileTap={{ scale: 0.98 }}
+            className="mx-5 mb-5 bg-white rounded-3xl p-5 shadow-sm flex items-center gap-4 overflow-hidden"
+            style={{ 
+              WebkitTapHighlightColor: "transparent",
+              WebkitBackfaceVisibility: "hidden",
+              transform: "translateZ(0)"
+            }}
+          >
+            <div className="w-16 h-16 bg-[#7B61FF] rounded-2xl flex items-center justify-center text-white font-bold text-2xl">{initial}</div>
+            <div>
+              <h2 className="font-bold text-lg text-[#0F1117]">{name}</h2>
+              <p className="text-sm text-[#9CA3AF] mt-0.5">{email}</p>
+              <div onClick={() => setActiveSheet('edit')} className="bg-[#EDE9FF] text-[#7B61FF] text-xs font-medium px-3 py-1 rounded-full w-fit mt-2 cursor-pointer">Edit Profile</div>
             </div>
-          ))}
-        </div>
+          </motion.div>
 
-        <div className="mx-5 mb-5 bg-white rounded-3xl p-5 shadow-sm">
-          <div className="flex justify-between items-center mb-4">
-            <h3 className="font-semibold text-[#0F1117]">Health Goals</h3>
-            <span onClick={() => setActiveSheet('goals')} className="text-sm text-[#7B61FF] cursor-pointer">Edit</span>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {goals.map((goal, i) => (
-              <span key={i} className="bg-[#EDE9FF] text-[#7B61FF] rounded-full px-3 py-1.5 text-sm font-medium">{goal}</span>
+          <div className="mx-5 mb-5 grid grid-cols-3 gap-3">
+            {[ { val: stats.score.toString(), lbl: 'Current Score' }, { val: stats.supplements.toString(), lbl: 'Supplements' }, { val: stats.analyses.toString(), lbl: 'Analyses' } ].map((s, i) => (
+              <motion.div 
+                key={i} 
+                whileTap={{ scale: 0.98 }}
+                className="bg-white rounded-2xl p-3 text-center shadow-sm overflow-hidden"
+                style={{ 
+                  WebkitTapHighlightColor: "transparent",
+                  WebkitBackfaceVisibility: "hidden",
+                  transform: "translateZ(0)"
+                }}
+              >
+                <p className={`font-bold text-xl ${i === 0 ? 'text-[#7B61FF]' : 'text-[#0F1117]'}`}>{s.val}</p>
+                <p className="text-xs text-[#9CA3AF] mt-1">{s.lbl}</p>
+              </motion.div>
             ))}
           </div>
-        </div>
 
-        <div className="mx-5 mb-5 bg-white rounded-3xl overflow-hidden shadow-sm">
-          {[
-            { id: 'notif', icon: Bell, title: 'Notifications', sub: notifications ? 'Weekly reminders' : 'Reminders disabled', color: '#7B61FF', toggle: true },
-            { id: 'privacy', icon: Shield, title: 'Privacy', sub: 'Data & permissions', color: '#22C55E' },
-            { id: 'help', icon: HelpCircle, title: 'Help & Support', sub: 'FAQ & contact us', color: '#3B82F6' },
-            { id: 'rate', icon: Star, title: 'Rate NutraX', sub: 'Love the app? Rate us!', color: '#F59E0B' },
-            { id: 'share', icon: Share2, title: 'Share NutraX', sub: 'Invite friends', color: '#7B61FF' },
-          ].map((item) => (
-            <div key={item.id} onClick={() => item.toggle ? setNotifications(!notifications) : setActiveSheet(item.id)} className="flex items-center gap-3 p-4 border-b border-gray-50 last:border-0 cursor-pointer hover:bg-gray-50 transition-colors">
-              <div className="w-9 h-9 bg-[#F8F7FF] rounded-xl flex items-center justify-center">
-                <item.icon size={18} color={item.color} />
-              </div>
-              <div className="flex-1">
-                <p className="font-medium text-sm text-[#0F1117]">{item.title}</p>
-                <p className="text-xs text-[#9CA3AF]">{item.sub}</p>
-              </div>
-              {item.toggle ? (
-                <div className={`w-10 h-6 rounded-full relative transition-colors ${notifications ? 'bg-[#7B61FF]' : 'bg-gray-300'}`}>
-                  <div className={`w-4 h-4 bg-white rounded-full absolute top-1 transition-all ${notifications ? 'right-1' : 'left-1'}`} />
-                </div>
-              ) : <ChevronRight size={16} color="#D1D5DB" />}
-            </div>
-          ))}
-        </div>
-
-        {waitlistStatus === 'joined' ? (
-          <div className="mx-5 mb-6 bg-gradient-to-br from-[#7B61FF] to-[#4528D6] rounded-[32px] p-7 text-white relative overflow-hidden shadow-xl shadow-purple-200/30">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -mr-10 -mt-10 blur-2xl" />
-            <div className="relative z-10">
-              <div className="flex items-center gap-2 mb-3">
-                <span className="bg-white/20 backdrop-blur-md px-2.5 py-0.5 rounded-full text-[9px] font-extrabold tracking-widest border border-white/10 uppercase">
-                  Waitlist Joined
-                </span>
-                <Check size={12} className="text-[#22C55E]" />
-              </div>
-              <h3 className="font-bold text-xl leading-tight mb-2">You&apos;re on the list</h3>
-              <p className="text-white/70 text-xs leading-relaxed mb-6">We&apos;ll notify you when NutraX Pro launches.</p>
-              <button disabled className="bg-white/20 text-white font-bold text-[13px] px-6 py-2.5 rounded-xl border border-white/10 flex items-center gap-2">
-                Joined
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div 
-            onClick={() => setActiveSheet('pro')} 
-            className="mx-5 mb-6 bg-gradient-to-br from-[#7B61FF] to-[#4528D6] rounded-[32px] p-7 text-white relative overflow-hidden shadow-xl shadow-purple-200/30 cursor-pointer group active:scale-[0.98] transition-all"
+          <motion.div 
+            whileTap={{ scale: 0.98 }}
+            className="mx-5 mb-5 bg-white rounded-3xl p-5 shadow-sm overflow-hidden"
+            style={{ 
+              WebkitTapHighlightColor: "transparent",
+              WebkitBackfaceVisibility: "hidden",
+              transform: "translateZ(0)"
+            }}
           >
-            <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -mr-10 -mt-10 blur-2xl" />
-            <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/5 rounded-full -ml-8 -mb-8 blur-xl" />
-            
-            <div className="relative z-10">
-              <div className="flex items-center gap-2 mb-3">
-                <span className="bg-white/20 backdrop-blur-md px-2.5 py-0.5 rounded-full text-[9px] font-extrabold tracking-widest border border-white/10 uppercase">
-                  Early Access
-                </span>
-                <span className="bg-[#22C55E] w-1.5 h-1.5 rounded-full animate-pulse" />
-                <span className="text-white/50 text-[10px] font-medium">Coming soon</span>
-              </div>
-              
-              <h3 className="font-bold text-xl leading-tight mb-2 max-w-[200px]">
-                Join the NutraX Pro Waitlist
-              </h3>
-              
-              <p className="text-white/70 text-xs leading-relaxed mb-6 max-w-[240px]">
-                Get notified when advanced AI insights, smart recommendations, and premium health tracking launch.
-              </p>
-
-              <button className="bg-white text-[#7B61FF] font-bold text-[13px] px-6 py-2.5 rounded-xl shadow-lg shadow-black/5 flex items-center gap-2 group-hover:gap-3 transition-all">
-                Join Waitlist
-                <ChevronRight size={14} />
-              </button>
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="font-semibold text-[#0F1117]">Health Goals</h3>
+              <span onClick={() => setActiveSheet('goals')} className="text-sm text-[#7B61FF] cursor-pointer">Edit</span>
             </div>
-          </div>
-        )}
+            <div className="flex flex-wrap gap-2">
+              {goals.map((goal, i) => (
+                <span key={i} className="bg-[#EDE9FF] text-[#7B61FF] rounded-full px-3 py-1.5 text-sm font-medium">{goal}</span>
+              ))}
+            </div>
+          </motion.div>
 
-        <div className="mx-5">
-            <button onClick={() => setActiveSheet('signout')} className="w-full h-12 bg-white border border-red-200 text-red-500 rounded-2xl font-medium text-sm flex items-center justify-center gap-2">
-                <LogOut size={16} /> Sign Out
-            </button>
-        </div>
+          <div className="mx-5 mb-5 bg-white rounded-3xl overflow-hidden shadow-sm">
+            {[
+              { id: 'notif', icon: Bell, title: 'Notifications', sub: notifications ? 'Weekly reminders' : 'Reminders disabled', color: '#7B61FF', toggle: true },
+              { id: 'privacy', icon: Shield, title: 'Privacy', sub: 'Data & permissions', color: '#22C55E' },
+              { id: 'help', icon: HelpCircle, title: 'Help & Support', sub: 'FAQ & contact us', color: '#3B82F6' },
+              { id: 'rate', icon: Star, title: 'Rate NutraX', sub: 'Love the app? Rate us!', color: '#F59E0B' },
+              { id: 'share', icon: Share2, title: 'Share NutraX', sub: 'Invite friends', color: '#7B61FF' },
+            ].map((item) => (
+              <motion.div 
+                key={item.id} 
+                whileTap={{ scale: 0.98 }}
+                onClick={() => item.toggle ? setNotifications(!notifications) : setActiveSheet(item.id)} 
+                className="flex items-center gap-3 p-4 border-b border-gray-50 last:border-0 cursor-pointer hover:bg-gray-50 transition-colors overflow-hidden"
+                style={{ 
+                  WebkitTapHighlightColor: "transparent",
+                  WebkitBackfaceVisibility: "hidden",
+                  transform: "translateZ(0)"
+                }}
+              >
+                <div className="w-9 h-9 bg-[#F8F7FF] rounded-xl flex items-center justify-center">
+                  <item.icon size={18} color={item.color} />
+                </div>
+                <div className="flex-1">
+                  <p className="font-medium text-sm text-[#0F1117]">{item.title}</p>
+                  <p className="text-xs text-[#9CA3AF]">{item.sub}</p>
+                </div>
+                {item.toggle ? (
+                  <div className={`w-10 h-6 rounded-full relative transition-colors ${notifications ? 'bg-[#7B61FF]' : 'bg-gray-300'}`}>
+                    <div className={`w-4 h-4 bg-white rounded-full absolute top-1 transition-all ${notifications ? 'right-1' : 'left-1'}`} />
+                  </div>
+                ) : <ChevronRight size={16} color="#D1D5DB" />}
+              </motion.div>
+            ))}
+          </div>
+
+          {waitlistStatus === 'joined' ? (
+            <motion.div 
+              whileTap={{ scale: 0.98 }}
+              className="mx-5 mb-6 bg-gradient-to-br from-[#7B61FF] to-[#4528D6] rounded-[32px] p-7 text-white relative overflow-hidden shadow-xl shadow-purple-200/30"
+              style={{ 
+                WebkitTapHighlightColor: "transparent",
+                WebkitBackfaceVisibility: "hidden",
+                transform: "translateZ(0)"
+              }}
+            >
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -mr-10 -mt-10 blur-2xl" />
+              <div className="relative z-10">
+                <div className="flex items-center gap-2 mb-3">
+                  <span className="bg-white/20 backdrop-blur-md px-2.5 py-0.5 rounded-full text-[9px] font-extrabold tracking-widest border border-white/10 uppercase">
+                    Waitlist Joined
+                  </span>
+                  <Check size={12} className="text-[#22C55E]" />
+                </div>
+                <h3 className="font-bold text-xl leading-tight mb-2">You&apos;re on the list</h3>
+                <p className="text-white/70 text-xs leading-relaxed mb-6">We&apos;ll notify you when NutraX Pro launches.</p>
+                <button disabled className="bg-white/20 text-white font-bold text-[13px] px-6 py-2.5 rounded-xl border border-white/10 flex items-center gap-2">
+                  Joined
+                </button>
+              </div>
+            </motion.div>
+          ) : (
+            <motion.div 
+              whileTap={{ scale: 0.98 }}
+              onClick={() => setActiveSheet('pro')} 
+              className="mx-5 mb-6 bg-gradient-to-br from-[#7B61FF] to-[#4528D6] rounded-[32px] p-7 text-white relative overflow-hidden shadow-xl shadow-purple-200/30 cursor-pointer group transition-all"
+              style={{ 
+                WebkitTapHighlightColor: "transparent",
+                WebkitBackfaceVisibility: "hidden",
+                transform: "translateZ(0)"
+              }}
+            >
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -mr-10 -mt-10 blur-2xl" />
+              <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/5 rounded-full -ml-8 -mb-8 blur-xl" />
+              
+              <div className="relative z-10">
+                <div className="flex items-center gap-2 mb-3">
+                  <span className="bg-white/20 backdrop-blur-md px-2.5 py-0.5 rounded-full text-[9px] font-extrabold tracking-widest border border-white/10 uppercase">
+                    Early Access
+                  </span>
+                  <span className="bg-[#22C55E] w-1.5 h-1.5 rounded-full animate-pulse" />
+                  <span className="text-white/50 text-[10px] font-medium">Coming soon</span>
+                </div>
+                
+                <h3 className="font-bold text-xl leading-tight mb-2 max-w-[200px]">
+                  Join the NutraX Pro Waitlist
+                </h3>
+                
+                <p className="text-white/70 text-xs leading-relaxed mb-6 max-w-[240px]">
+                  Get notified when advanced AI insights, smart recommendations, and premium health tracking launch.
+                </p>
+
+                <motion.button 
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.97 }}
+                  className="bg-white text-[#7B61FF] font-bold text-[13px] px-6 py-2.5 rounded-xl shadow-lg shadow-black/5 flex items-center gap-2 group-hover:gap-3 transition-all overflow-hidden"
+                  style={{ 
+                    WebkitTapHighlightColor: "transparent",
+                    WebkitBackfaceVisibility: "hidden",
+                    transform: "translateZ(0)"
+                  }}
+                >
+                  Join Waitlist
+                  <ChevronRight size={14} />
+                </motion.button>
+              </div>
+            </motion.div>
+          )}
+
+          <div className="mx-5">
+              <motion.button 
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.97 }}
+                onClick={() => setActiveSheet('signout')} 
+                className="w-full h-12 bg-white border border-red-200 text-red-500 rounded-2xl font-medium text-sm flex items-center justify-center gap-2 overflow-hidden"
+                style={{ 
+                  WebkitTapHighlightColor: "transparent",
+                  WebkitBackfaceVisibility: "hidden",
+                  transform: "translateZ(0)"
+                }}
+              >
+                  <LogOut size={16} /> Sign Out
+              </motion.button>
+          </div>
+        </motion.div>
+      )}
 
         {/* Sheets */}
         <AnimatePresence>
@@ -640,16 +776,18 @@ export default function ProfilePage() {
                   onClose={() => setActiveSheet(null)}
                   footer={
                     <div className="flex flex-col gap-3">
-                      <button 
+                      <motion.button 
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.97 }}
                         onClick={async () => {
                             const supabase = createClient()
                             await supabase.auth.signOut()
                             router.push('/sign-in')
                         }} 
-                        className="w-full h-14 bg-red-500 text-white rounded-2xl font-bold shadow-lg shadow-red-100 active:scale-[0.98] transition-all"
+                        className="w-full h-14 bg-red-500 text-white rounded-2xl font-bold shadow-lg shadow-red-100 transition-all"
                       >
                         Sign Out
-                      </button>
+                      </motion.button>
                       <button 
                         onClick={() => setActiveSheet(null)} 
                         className="w-full py-2 text-[11px] font-bold text-[#9CA3AF] uppercase tracking-widest"
@@ -674,9 +812,14 @@ export default function ProfilePage() {
                   title="Privacy" 
                   onClose={() => setActiveSheet(null)}
                   footer={
-                    <button onClick={() => setActiveSheet(null)} className="w-full h-14 bg-[#7B61FF] text-white rounded-2xl font-bold shadow-lg shadow-purple-100 active:scale-[0.98] transition-all">
+                    <motion.button 
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.97 }}
+                      onClick={() => setActiveSheet(null)} 
+                      className="w-full h-14 bg-[#7B61FF] text-white rounded-2xl font-bold shadow-lg shadow-purple-100 transition-all"
+                    >
                       I Understand
-                    </button>
+                    </motion.button>
                   }
                 >
                     <div className="flex flex-col gap-4 pt-2">
@@ -704,28 +847,41 @@ export default function ProfilePage() {
            {[ 
              { icon: LayoutDashboard, label: 'Home', path: '/home' }, 
              { icon: Plus, label: '', path: '/add', special: true }, 
-             { icon: Star, label: 'Insights', path: '/insights' },
-             { icon: BarChart3, label: 'Analysis', path: '/analysis' }, 
+             { icon: BarChart3, label: 'Analysis', path: '/analysis' },
+             { icon: Star, label: 'Insights', path: '/insights' }, 
              { icon: Clock, label: 'History', path: '/history' } 
-           ].map((tab) => (
-              <Link 
-                key={tab.path} 
-                href={tab.path} 
-                className="flex flex-col items-center gap-1 text-[#9CA3AF] transition-colors"
-              >
-                {tab.special ? (
-                  <div className="w-14 h-14 bg-[#7B61FF] rounded-full shadow-lg flex items-center justify-center active:scale-95 transition-transform">
-                    <Plus size={24} color="white" />
-                  </div>
-                ) : (
-                  <>
-                    <tab.icon size={22} />
-                    <span className="text-[10px] font-medium">{tab.label}</span>
-                  </>
-                )}
-              </Link>
-           ))}
-        </nav>      </div>
-    </div>
+           ].map((tab) => {
+              const isActive = pathname === tab.path
+              return (
+                <Link 
+                  key={tab.path} 
+                  href={tab.path} 
+                  prefetch={true}
+                  className={cn(
+                    "flex flex-col items-center gap-1 transition-colors",
+                    isActive ? "text-[#7B61FF]" : "text-[#9CA3AF]"
+                  )}
+                >
+                  {tab.special ? (
+                    <motion.div 
+                      whileTap={{ scale: 0.95 }}
+                      className="w-14 h-14 bg-[#7B61FF] rounded-full shadow-lg flex items-center justify-center transition-transform"
+                    >
+                      <Plus size={24} color="white" />
+                    </motion.div>
+                  ) : (
+                    <motion.div 
+                      whileTap={{ scale: 0.92 }}
+                      className="flex flex-col items-center gap-1"
+                    >
+                      <tab.icon size={22} />
+                      <span className="text-[10px] font-medium">{tab.label}</span>
+                    </motion.div>
+                  )}
+                </Link>
+              )
+           })}
+        </nav>
+      </div>
   )
 }

@@ -1,9 +1,22 @@
 "use client"
 
-import { useState, useEffect, useCallback } from "react"
-import { useRouter } from "next/navigation"
+import { useState, useEffect } from "react"
+import { useRouter, usePathname } from "next/navigation"
+import Link from "next/link"
 import { motion, AnimatePresence } from "framer-motion"
-import { ChevronLeft, Search, Pill, ChevronRight, Plus, Loader2, X, Check, Star } from "lucide-react"
+import { 
+  ChevronLeft, 
+  Search, 
+  Pill, 
+  ChevronRight, 
+  Plus, 
+  X, 
+  Check, 
+  Star,
+  LayoutDashboard,
+  BarChart3,
+  Clock
+} from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { cn } from "@/lib/utils"
 import { Toast, ToastType } from "@/components/shared/toast"
@@ -35,6 +48,7 @@ const HighlightMatch = ({ text, query }: { text: string, query: string }) => {
 
 export default function AddPage() {
   const router = useRouter()
+  const pathname = usePathname()
   const supabase = createClient()
   
   const { 
@@ -149,11 +163,9 @@ export default function AddPage() {
 
       if (error) throw error
       
-      // Global background analysis
       refreshEntireStackAnalysis()
 
     } catch (err) {
-      console.error('Background add error:', err)
       setStackItems(stackItems.filter(id => id.id !== newItem.id))
       showToast("Action failed", `Could not add ${addedSupplement.name}`, "error")
     }
@@ -168,7 +180,12 @@ export default function AddPage() {
         )}
       </AnimatePresence>
 
-      <div className="w-full max-w-[430px] flex flex-col h-[100dvh] overflow-hidden">
+      <motion.div 
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3, ease: 'easeOut' }}
+        className="w-full max-w-[430px] flex flex-col h-[100dvh] overflow-hidden"
+      >
         <header className="px-5 pt-12 pb-4 flex items-center gap-3 flex-shrink-0">
           <ChevronLeft className="text-[#0F1117] cursor-pointer" size={24} onClick={() => router.back()} />
           <h1 className="font-bold text-xl text-[#0F1117]">Add Supplement</h1>
@@ -198,25 +215,35 @@ export default function AddPage() {
             <button
               key={cat}
               onClick={() => setActiveCategory(cat)}
-              className={cn("px-4 py-2 rounded-full text-sm font-medium flex-shrink-0 cursor-pointer transition-colors", activeCategory === cat ? 'bg-[#7B61FF] text-white' : 'bg-white text-[#6B7280] border border-gray-100')}
+              className={cn("px-4 py-2 rounded-full text-sm font-medium flex-shrink-0 cursor-pointer transition-colors overflow-hidden", activeCategory === cat ? 'bg-[#7B61FF] text-white' : 'bg-white text-[#6B7280] border border-gray-100')}
+              style={{ 
+                WebkitTapHighlightColor: "transparent",
+              }}
             >
               {cat}
             </button>
           ))}
         </div>
 
-        <div className="px-5 flex flex-col gap-2 flex-1 overflow-y-auto pb-6">
+        <div className="px-5 flex flex-col gap-2 flex-1 overflow-y-auto pb-24">
           {isLoading ? Array(6).fill(0).map((_, i) => <div key={i} className="h-16 bg-gray-100 rounded-2xl animate-pulse"/>) : 
           filtered.length === 0 ? (
             <div className="flex flex-col items-center py-10 gap-3">
               <p className="text-[#6B7280] font-medium">No supplements found</p>
               <p className="text-[#9CA3AF] text-sm">Try a different search term</p>
-              <button
+              <motion.button
+                whileTap={{ scale: 0.97 }}
+                whileHover={{ scale: 1.02 }}
                 onClick={() => { setRequestName(searchQuery); setRequestSheet(true) }}
-                className="mt-2 bg-[#EDE9FF] text-[#7B61FF] text-sm font-semibold rounded-2xl px-5 py-2.5"
+                className="mt-2 bg-[#EDE9FF] text-[#7B61FF] text-sm font-semibold rounded-2xl px-5 py-2.5 overflow-hidden"
+                style={{ 
+                  WebkitTapHighlightColor: "transparent",
+                  WebkitBackfaceVisibility: "hidden",
+                  transform: "translateZ(0)"
+                }}
               >
                 + Request this supplement
-              </button>
+              </motion.button>
             </div>
           ) : (
             <motion.div layout className="flex flex-col gap-2">
@@ -230,9 +257,15 @@ export default function AddPage() {
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.98 }}
                       transition={{ duration: 0.2 }}
+                      whileTap={{ scale: 0.98 }}
                       key={s.id} 
                       onClick={() => { setSelectedSupp(s); setDosage((s.max_safe_dose_mg ?? 0).toString()); setSheetOpen(true) }} 
-                      className="bg-white rounded-2xl p-4 flex items-center gap-3 shadow-sm cursor-pointer active:bg-gray-50 transition-colors"
+                      className="bg-white rounded-2xl p-4 flex items-center gap-3 shadow-sm cursor-pointer active:bg-gray-50 transition-colors overflow-hidden"
+                      style={{ 
+                        WebkitTapHighlightColor: "transparent",
+                        WebkitBackfaceVisibility: "hidden",
+                        transform: "translateZ(0)"
+                      }}
                     >
                       <div className="w-11 h-11 bg-[#EDE9FF] rounded-xl flex items-center justify-center flex-shrink-0">
                         <Pill className="text-[#7B61FF]" size={20} />
@@ -257,20 +290,68 @@ export default function AddPage() {
                   <p className="text-[13px] font-bold text-[#0F1117]">Can&apos;t find your supplement?</p>
                   <p className="text-[11px] text-[#6B7280] mt-0.5">Request it and we&apos;ll add it soon</p>
                 </div>
-                <button
+                <motion.button
+                  whileTap={{ scale: 0.97 }}
+                  whileHover={{ scale: 1.02 }}
                   onClick={() => { setRequestName(searchQuery); setRequestSheet(true) }}
-                  className="bg-[#7B61FF] text-white text-[13px] font-bold rounded-xl px-4 py-2 flex-shrink-0"
+                  className="bg-[#7B61FF] text-white text-[13px] font-bold rounded-xl px-4 py-2 flex-shrink-0 overflow-hidden"
+                  style={{ 
+                    WebkitTapHighlightColor: "transparent",
+                    WebkitBackfaceVisibility: "hidden",
+                    transform: "translateZ(0)"
+                  }}
                 >
                   Request
-                </button>
+                </motion.button>
               </div>
           )}
         </div>
-      </div>
+
+        <nav className="fixed bottom-0 w-full max-w-[430px] bg-white/95 backdrop-blur-sm border-t border-gray-100 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] px-4 py-3 flex justify-around items-center z-50" style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}>
+          {[
+            { icon: LayoutDashboard, label: 'Home', path: '/home' },
+            { icon: Plus, label: '', path: '/add', special: true },
+            { icon: BarChart3, label: 'Analysis', path: '/analysis' },
+            { icon: Star, label: 'Insights', path: '/insights' },
+            { icon: Clock, label: 'History', path: '/history' }
+          ].map((tab) => {
+            const isActive = pathname === tab.path
+            return (
+              <Link 
+                key={tab.path} 
+                href={tab.path} 
+                prefetch={true}
+                className={cn(
+                  "flex flex-col items-center gap-1 transition-colors",
+                  isActive ? "text-[#7B61FF]" : "text-[#9CA3AF]"
+                )}
+              >
+                {tab.special ? (
+                  <motion.div 
+                    whileTap={{ scale: 0.95 }}
+                    className="w-14 h-14 bg-[#7B61FF] rounded-full shadow-lg flex items-center justify-center transition-transform"
+                  >
+                    <Plus size={24} color="white" />
+                  </motion.div>
+                ) : (
+                  <motion.div 
+                    whileTap={{ scale: 0.92 }}
+                    className="flex flex-col items-center gap-1"
+                  >
+                    <tab.icon size={22} />
+                    <span className="text-[10px] font-medium">{tab.label}</span>
+                  </motion.div>
+                )}        
+                {isActive && !tab.special && <div className="w-1 h-1 rounded-full bg-[#7B61FF] mt-0.5" />}
+              </Link>
+            )
+          })}
+        </nav>
+      </motion.div>
 
       <AnimatePresence>
         {sheetOpen && selectedSupp && (
-          <div className="fixed inset-0 z-40">
+          <div className="fixed inset-0 z-[60]">
             <motion.div 
               initial={{ opacity: 0 }} 
               animate={{ opacity: 1 }} 
@@ -284,11 +365,20 @@ export default function AddPage() {
               initial={{ y: '100%' }} 
               animate={{ y: 0 }} 
               exit={{ y: '100%' }} 
-              transition={{ type: "spring", damping: 30, stiffness: 300, mass: 1 }} 
-              className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white z-50 rounded-t-[32px] px-6 pt-4 pb-10"
-              style={{ willChange: "transform" }}
+              transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+              className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white z-[70] rounded-t-[32px] px-6 pt-4"
+              style={{ 
+                willChange: "transform",
+                paddingBottom: 'calc(32px + env(safe-area-inset-bottom))'
+              }}
             >
-              <div className="w-10 h-1 bg-gray-200 rounded-full mx-auto mb-6" />
+              <div className="w-10 h-1 bg-gray-200 rounded-full mx-auto mb-5"/>
+              <button 
+                onClick={() => setSheetOpen(false)}
+                className="absolute top-4 right-6 w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 active:scale-90 transition-transform"
+              >
+                <X size={18} />
+              </button>
               <p className="font-bold text-xl text-[#0F1117]">{selectedSupp.name}</p>
               <p className="text-sm text-[#9CA3AF] mb-5">{selectedSupp.category.charAt(0).toUpperCase() + selectedSupp.category.slice(1)}</p>
               
@@ -309,9 +399,19 @@ export default function AddPage() {
                   <Check size={20} /> Already added
                 </div>
               ) : (
-                <button onClick={handleAdd} className="w-full h-14 mt-6 bg-[#7B61FF] text-white rounded-2xl font-bold text-sm shadow-lg shadow-purple-200 flex items-center justify-center gap-2 transition-all active:scale-[0.98]">
+                <motion.button 
+                  whileTap={{ scale: 0.97 }}
+                  whileHover={{ scale: 1.02 }}
+                  onClick={handleAdd} 
+                  className="w-full h-14 mt-6 bg-[#7B61FF] text-white rounded-2xl font-bold text-sm shadow-lg shadow-purple-200 flex items-center justify-center gap-2 transition-all overflow-hidden"
+                  style={{ 
+                    WebkitTapHighlightColor: "transparent",
+                    WebkitBackfaceVisibility: "hidden",
+                    transform: "translateZ(0)"
+                  }}
+                >
                   Add to Stack
-                </button>
+                </motion.button>
               )}
             </motion.div>
           </div>
@@ -320,7 +420,7 @@ export default function AddPage() {
 
       <AnimatePresence>
         {requestSheet && (
-          <div className="fixed inset-0 z-40">
+          <div className="fixed inset-0 z-[60]">
             <motion.div 
               initial={{ opacity: 0 }} 
               animate={{ opacity: 1 }} 
@@ -334,11 +434,20 @@ export default function AddPage() {
               initial={{ y: '100%' }} 
               animate={{ y: 0 }} 
               exit={{ y: '100%' }} 
-              transition={{ type: "spring", damping: 30, stiffness: 300, mass: 1 }} 
-              className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white rounded-t-[32px] z-50 p-6 pb-10"
-              style={{ willChange: "transform" }}
+              transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+              className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white rounded-t-[32px] z-[70] p-6"
+              style={{ 
+                willChange: "transform",
+                paddingBottom: 'calc(32px + env(safe-area-inset-bottom))'
+              }}
             >
               <div className="w-10 h-1 bg-gray-200 rounded-full mx-auto mb-5"/>
+              <button 
+                onClick={() => setRequestSheet(false)}
+                className="absolute top-4 right-6 w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 active:scale-90 transition-transform"
+              >
+                <X size={18} />
+              </button>
               
               <div className="flex items-center gap-4 mb-6">
                 <div className="w-12 h-12 bg-[#EDE9FF] rounded-2xl flex items-center justify-center">
@@ -363,7 +472,9 @@ export default function AddPage() {
                 <p className="text-[11px] text-[#7B61FF] font-bold uppercase tracking-wider">Early Access Intelligence</p>
               </div>
 
-              <button
+              <motion.button
+                whileTap={{ scale: 0.97 }}
+                whileHover={{ scale: 1.02 }}
                 onClick={async () => {
                   if (!requestName.trim()) return
                   setIsRequesting(true)
@@ -389,10 +500,15 @@ export default function AddPage() {
                   }
                 }}
                 disabled={!requestName.trim() || isRequesting}
-                className="w-full h-14 bg-[#7B61FF] text-white rounded-2xl font-bold text-sm shadow-lg shadow-purple-200 active:scale-[0.98] transition-all disabled:opacity-50"
+                className="w-full h-14 bg-[#7B61FF] text-white rounded-2xl font-bold text-sm shadow-lg shadow-purple-200 transition-all disabled:opacity-50 overflow-hidden"
+                style={{ 
+                  WebkitTapHighlightColor: "transparent",
+                  WebkitBackfaceVisibility: "hidden",
+                  transform: "translateZ(0)"
+                }}
               >
                 {isRequesting ? 'Sending...' : 'Send Request'}
-              </button>
+              </motion.button>
 
               <button onClick={() => setRequestSheet(false)} className="w-full text-center text-sm font-bold text-[#9CA3AF] mt-4 py-2">
                 Cancel

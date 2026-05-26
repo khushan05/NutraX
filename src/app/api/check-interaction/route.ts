@@ -2,7 +2,6 @@ import { NextResponse } from 'next/server'
 
 export async function POST(request: Request) {
   const { suppA, suppB, timingA, timingB, dosageA, dosageB } = await request.json()
-  console.log('check-interaction API called for:', suppA, '+', suppB, 'at', dosageA, dosageB, 'mg timing', timingA, timingB)
 
   const prompt = `IMPORTANT: Calcium and Iron is a MAJOR interaction - 
 calcium strongly inhibits iron absorption via shared 
@@ -125,11 +124,9 @@ Respond ONLY in this exact JSON format, no other text:
     )
 
     const data = await response.json()
-    console.log('Gemini result:', JSON.stringify(data))
     const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}'
     const clean = text.replace(/```json|```/g, '').trim()
     const parsed = JSON.parse(clean)
-    console.log('Parsed Gemini result:', JSON.stringify(parsed))
 
     return NextResponse.json({
       hasInteraction: parsed.hasInteraction ?? false,
@@ -142,7 +139,6 @@ Respond ONLY in this exact JSON format, no other text:
     })
 
   } catch (err) {
-    console.error('Gemini API error:', err)
     return NextResponse.json({
       hasInteraction: false,
       severity: 'none',

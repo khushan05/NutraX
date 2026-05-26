@@ -5,7 +5,6 @@ export async function GET(request: Request) {
   const host = request.headers.get('host')
   const protocol = process.env.NODE_ENV === 'development' ? 'http' : 'https'
   const baseUrl = `${protocol}://${host}`
-  console.log('DEBUG: BASE URL:', baseUrl)
 
   const { searchParams } = new URL(request.url)
   const code = searchParams.get('code')

@@ -81,9 +81,9 @@ export default function SignInPage() {
       }}>
         <main className="min-h-screen bg-white flex items-center justify-center px-6 font-sans">
           <motion.div
-            initial={{ opacity: 0, y: 10 }}
+            initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
+            transition={{ duration: 0.3, ease: 'easeOut' }}
             className="w-full max-w-sm flex flex-col gap-6 mt-[-40px]"
           >
             {/* 1. Logo + Title */}
@@ -107,12 +107,19 @@ export default function SignInPage() {
             </div>
 
             {/* 2. Google Button */}
-            <button
+            <motion.button
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.97 }}
               onClick={handleGoogleSignIn}
               className={cn(
-                "flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-gray-200 bg-white transition-all",
-                "hover:bg-gray-50 active:scale-[0.98] cursor-pointer"
+                "flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-gray-200 bg-white transition-all overflow-hidden",
+                "hover:bg-gray-50 cursor-pointer"
               )}
+              style={{ 
+                WebkitTapHighlightColor: "transparent",
+                WebkitBackfaceVisibility: "hidden",
+                transform: "translateZ(0)"
+              }}
             >
               <svg width="18" height="18" viewBox="0 0 18 18">
                 <path
@@ -135,7 +142,7 @@ export default function SignInPage() {
               <span className="text-[15px] font-medium text-[#0F1117]">
                 Continue with Google
               </span>
-            </button>
+            </motion.button>
 
             {/* 3. Divider */}
             <div className="flex items-center gap-3">
@@ -196,13 +203,18 @@ export default function SignInPage() {
 
               <motion.button
                 whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
+                whileTap={{ scale: 0.97 }}
                 disabled={loading}
                 type="submit"
                 className={cn(
-                  "flex h-12 w-full items-center justify-center rounded-xl bg-[#7B61FF] text-white font-semibold transition-all",
+                  "flex h-12 w-full items-center justify-center rounded-xl bg-[#7B61FF] text-white font-semibold transition-all overflow-hidden",
                   "shadow-md shadow-[#7B61FF]/20 disabled:opacity-70 disabled:cursor-not-allowed"
                 )}
+                style={{ 
+                  WebkitTapHighlightColor: "transparent",
+                  WebkitBackfaceVisibility: "hidden",
+                  transform: "translateZ(0)"
+                }}
               >
                 {loading ? (
                   <div className="flex items-center gap-2">

@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { useRouter } from "next/navigation"
+import { useRouter, usePathname } from "next/navigation"
 import Link from "next/link"
 import { motion, AnimatePresence } from "framer-motion"
 import { 
@@ -20,6 +20,8 @@ import { cn } from "@/lib/utils"
 import ConflictSheet from "@/components/shared/conflict-sheet"
 import { Toast, ToastType } from "@/components/shared/toast"
 import { useAppStore } from "@/stores/app-store"
+import { SkeletonCard, SkeletonText } from "@/components/ui/skeleton"
+import { ErrorState } from "@/components/shared/error-state"
 
 // Types
 type Conflict = {
@@ -35,6 +37,7 @@ type Conflict = {
 
 export default function InsightsPage() {
   const router = useRouter()
+  const pathname = usePathname()
   
   const { 
     stackItems, 
@@ -47,11 +50,12 @@ export default function InsightsPage() {
   const [selectedConflict, setSelectedConflict] = useState<any>(null)
   const [toast, setToast] = useState<{title: string, subtitle?: string, type: ToastType} | null>(null)
   const [activeFilter, setActiveFilter] = useState('All')
+  const [error, setError] = useState(false)
 
   const stackCount = stackItems.length
 
   useEffect(() => {
-    loadStackAndAnalysis()
+    loadStackAndAnalysis().catch(() => setError(true))
   }, [loadStackAndAnalysis])
 
   const showToast = (title: string, subtitle?: string, type: ToastType = 'success') => {
@@ -66,10 +70,15 @@ export default function InsightsPage() {
     return c.severity.toLowerCase() === activeFilter.toLowerCase()
   })
 
+  if (error) return <ErrorState />
+
   if (isLoading && !analysis) {
     return (
-      <div className="min-h-screen bg-[#F8F7FF] flex items-center justify-center">
-        <div className="w-8 h-8 border-4 border-[#7B61FF]/30 border-t-[#7B61FF] rounded-full animate-spin" />
+      <div className="max-w-[430px] mx-auto p-5">
+        <SkeletonText width="w-32" />
+        <SkeletonCard height="h-32 mt-4" />
+        <SkeletonCard height="h-32 mt-3" />
+        <SkeletonCard height="h-32 mt-3" />
       </div>
     )
   }
@@ -83,7 +92,12 @@ export default function InsightsPage() {
         )}
       </AnimatePresence>
 
-      <div className="max-w-[430px] mx-auto">
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3, ease: 'easeOut' }}
+        className="max-w-[430px] mx-auto"
+      >
         <header className="px-5 pt-12 pb-4 flex justify-between items-center">
           <h1 className="font-bold text-2xl text-[#0F1117]">Insights</h1>
           {isAnalyzing && (
@@ -97,18 +111,24 @@ export default function InsightsPage() {
         {stackCount >= 2 && conflicts.length > 0 && (
           <div className="flex gap-2 px-5 mb-6 overflow-x-auto no-scrollbar scroll-smooth">
             {['All', 'Synergy', 'Minor', 'Moderate', 'Major'].map((filter) => (
-              <button
+              <motion.button
                 key={filter}
+                whileTap={{ scale: 0.95 }}
                 onClick={() => setActiveFilter(filter)}
                 className={cn(
-                  "px-5 py-2.5 rounded-full text-xs font-bold transition-all whitespace-nowrap",
+                  "px-5 py-2.5 rounded-full text-xs font-bold transition-all whitespace-nowrap overflow-hidden",
                   activeFilter === filter 
                     ? "bg-[#7B61FF] text-white shadow-md shadow-purple-100" 
                     : "bg-white text-[#9CA3AF] border border-gray-100"
                 )}
+                style={{ 
+                  WebkitTapHighlightColor: "transparent",
+                  WebkitBackfaceVisibility: "hidden",
+                  transform: "translateZ(0)"
+                }}
               >
                 {filter}
-              </button>
+              </motion.button>
             ))}
           </div>
         )}
@@ -117,7 +137,7 @@ export default function InsightsPage() {
           {isLoading && !analysis ? (
             <div className="flex flex-col gap-3">
               {[1, 2, 3].map(i => (
-                <div key={i} className="h-24 bg-gray-200 animate-pulse rounded-3xl" />
+                <SkeletonCard key={i} height="h-24" />
               ))}
             </div>
           ) : stackCount < 2 ? (
@@ -165,12 +185,18 @@ export default function InsightsPage() {
                 </div>
               </div>
 
-              <button 
+              <motion.button 
                 onClick={() => router.push('/home')} 
-                className="w-full bg-[#7B61FF] text-white font-bold py-4 rounded-2xl shadow-lg shadow-purple-100 active:scale-[0.98] transition-all"
+                whileTap={{ scale: 0.98 }}
+                className="w-full bg-[#7B61FF] text-white font-bold py-4 rounded-2xl shadow-lg shadow-purple-100 active:scale-[0.98] transition-all overflow-hidden"
+                style={{ 
+                  WebkitTapHighlightColor: "transparent",
+                  WebkitBackfaceVisibility: "hidden",
+                  transform: "translateZ(0)"
+                }}
               >
                 Build My Stack
-              </button>
+              </motion.button>
             </div>
           ) : filteredConflicts.length === 0 ? (
             <div className="bg-white rounded-3xl p-10 text-center shadow-sm border border-gray-50 mt-4">
@@ -200,11 +226,16 @@ export default function InsightsPage() {
                       initial={{ opacity: 0, scale: 0.95 }}
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.95 }}
+                      whileTap={{ scale: 0.98 }}
                       transition={{ duration: 0.2 }}
                       key={`${c.supp_a_id}-${c.supp_b_id}-${c.severity}`}
                       onClick={() => setSelectedConflict(c)}
-                      className={cn("cursor-pointer bg-white rounded-2xl p-4 shadow-sm flex items-start gap-3 border-l-4 select-none touch-manipulation", borderColor)}
-                      style={{ WebkitTapHighlightColor: "transparent" }}
+                      className={cn("cursor-pointer bg-white rounded-2xl p-4 shadow-sm flex items-start gap-3 border-l-4 select-none touch-manipulation overflow-hidden", borderColor)}
+                      style={{ 
+                        WebkitTapHighlightColor: "transparent",
+                        WebkitBackfaceVisibility: "hidden",
+                        transform: "translateZ(0)"
+                      }}
                     >
                       <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0", bgColor)}>
                         <Icon className={iconColor} size={18} />
@@ -220,42 +251,57 @@ export default function InsightsPage() {
             </div>
             )}        </section>
 
-        {selectedConflict && (
-          <ConflictSheet 
-            conflict={selectedConflict} 
-            onClose={() => setSelectedConflict(null)} 
-          />
-        )}
+        <AnimatePresence>
+          {selectedConflict && (
+            <ConflictSheet 
+              conflict={selectedConflict} 
+              onClose={() => setSelectedConflict(null)} 
+            />
+          )}
+        </AnimatePresence>
+      </motion.div>
 
-        {/* BOTTOM NAV */}
-        <nav className="fixed bottom-0 w-full max-w-[430px] bg-white/95 backdrop-blur-sm border-t border-gray-100 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] px-4 py-3 flex justify-around items-center z-50" style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}>
-            {[ 
-              { icon: LayoutDashboard, label: 'Home', path: '/home' }, 
-              { icon: Plus, label: '', path: '/add', special: true }, 
-              { icon: Star, label: 'Insights', path: '/insights' },
-              { icon: BarChart3, label: 'Analysis', path: '/analysis' }, 
-              { icon: Clock, label: 'History', path: '/history' } 
-            ].map((tab) => (
+      {/* BOTTOM NAV */}
+      <nav className="fixed bottom-0 w-full max-w-[430px] bg-white/95 backdrop-blur-sm border-t border-gray-100 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] px-4 py-3 flex justify-around items-center z-50" style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}>
+          {[ 
+            { icon: LayoutDashboard, label: 'Home', path: '/home' }, 
+            { icon: Plus, label: '', path: '/add', special: true }, 
+            { icon: BarChart3, label: 'Analysis', path: '/analysis' }, 
+            { icon: Star, label: 'Insights', path: '/insights' },
+            { icon: Clock, label: 'History', path: '/history' } 
+          ].map((tab) => {
+            const isActive = pathname === tab.path
+            return (
               <Link 
                 key={tab.path} 
                 href={tab.path} 
-                className={`flex flex-col items-center gap-1 transition-colors ${tab.path === '/insights' ? 'text-[#7B61FF]' : 'text-[#9CA3AF]'}`}
+                prefetch={true}
+                className={cn(
+                  "flex flex-col items-center gap-1 transition-colors",
+                  isActive ? "text-[#7B61FF]" : "text-[#9CA3AF]"
+                )}
               >
                 {tab.special ? (
-                  <div className="w-14 h-14 bg-[#7B61FF] rounded-full shadow-lg flex items-center justify-center active:scale-95 transition-transform">
+                  <motion.div 
+                    whileTap={{ scale: 0.95 }}
+                    className="w-14 h-14 bg-[#7B61FF] rounded-full shadow-lg flex items-center justify-center transition-transform"
+                  >
                     <Plus size={24} color="white" />
-                  </div>
+                  </motion.div>
                 ) : (
-                  <>
+                  <motion.div 
+                    whileTap={{ scale: 0.92 }}
+                    className="flex flex-col items-center gap-1"
+                  >
                     <tab.icon size={22} />
                     <span className="text-[10px] font-medium">{tab.label}</span>
-                  </>
+                  </motion.div>
                 )}
-                {tab.path === '/insights' && <div className="w-1 h-1 rounded-full bg-[#7B61FF] mt-0.5" />}
+                {isActive && !tab.special && <div className="w-1 h-1 rounded-full bg-[#7B61FF] mt-0.5" />}
               </Link>
-            ))}
-        </nav>
-      </div>
+            )
+          })}
+      </nav>
     </div>
   )
 }

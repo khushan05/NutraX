@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation"
 import Image from "next/image"
+import { motion } from "framer-motion"
 
 export default function WelcomePage() {
   const router = useRouter()
@@ -9,7 +10,12 @@ export default function WelcomePage() {
   return (
     <div className="min-h-svh w-full bg-[#E5E7EB] flex items-center justify-center font-sans">
       <div className="w-full max-w-[430px] h-[100dvh] bg-gradient-to-b from-[#7B61FF] to-[#4528D6] relative overflow-hidden md:rounded-3xl md:shadow-2xl">
-        <main className="flex flex-col items-center justify-center p-6 h-full w-full -mt-10">
+        <motion.main 
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, ease: 'easeOut' }}
+          className="flex flex-col items-center justify-center p-6 h-full w-full -mt-10"
+        >
 
           {/* 1. Logo */}
           <div className="flex flex-col items-center relative top-10">
@@ -32,12 +38,19 @@ export default function WelcomePage() {
 
             <div className="flex flex-col items-center gap-3 w-full">
               {/* 4. Button */}
-              <button
+              <motion.button
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.97 }}
                 onClick={() => router.push('/features')}
-                className="flex h-15 w-full max-w-xs items-center justify-center rounded-2xl bg-white text-lg font-semibold text-[#7B61FF] shadow-lg transition-all active:scale-95"
+                className="flex h-15 w-full max-w-xs items-center justify-center rounded-2xl bg-white text-lg font-semibold text-[#7B61FF] shadow-lg transition-all cursor-pointer overflow-hidden"
+                style={{ 
+                  WebkitTapHighlightColor: "transparent",
+                  WebkitBackfaceVisibility: "hidden",
+                  transform: "translateZ(0)"
+                }}
               >
                 Get Started
-              </button>
+              </motion.button>
 
               {/* 5. Sign in */}
               <div className="text-white">
@@ -53,7 +66,8 @@ export default function WelcomePage() {
               </div>
             </div>
           </div>
-        </main>      </div>
+        </motion.main>
+      </div>
     </div>
   )
 }

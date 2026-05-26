@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect, useCallback } from "react"
-import { useRouter } from "next/navigation"
+import { useRouter, usePathname } from "next/navigation"
 import Link from "next/link"
 import { motion, AnimatePresence } from "framer-motion"
 import Image from "next/image"
@@ -22,13 +22,17 @@ import { ScoreTrendChart } from "@/components/shared/score-trend-chart"
 import { Card } from "@/components/ui/card"
 import { cn, getVitaImage } from "@/lib/utils"
 import { Toast, ToastType } from "@/components/shared/toast"
+import { SkeletonCard, SkeletonText } from "@/components/ui/skeleton"
+import { ErrorState } from "@/components/shared/error-state"
 
 export default function HistoryPage() {
   const router = useRouter()
+  const pathname = usePathname()
   const supabase = createClient()
   const [analyses, setAnalyses] = useState<any[]>([])
   const [range, setRange] = useState<'7d' | '30d'>('30d')
   const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState(false)
   const [mounted, setMounted] = useState(false)
   const [selectedRecord, setSelectedRecord] = useState<any>(null)
   const [conflicts, setConflicts] = useState<any[]>([])
@@ -41,6 +45,7 @@ export default function HistoryPage() {
 
   const loadHistory = useCallback(async () => {
     setIsLoading(true)
+    setError(false)
     try {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) { if (mounted) router.push('/sign-in'); return }
@@ -54,7 +59,7 @@ export default function HistoryPage() {
       if (error) throw error
       setAnalyses(data || [])
     } catch (err) {
-      console.error('History load error:', err)
+      setError(true)
     } finally {
       setIsLoading(false)
     }
@@ -96,7 +101,7 @@ export default function HistoryPage() {
           .eq('analysis_id', analysisId)
       setConflicts(data || [])
     } catch (err) {
-      console.error('Fetch conflicts error:', err)
+      // Error handled silently for interaction snapshot
     } finally {
       setIsConflictsLoading(false)
     }
@@ -122,10 +127,17 @@ export default function HistoryPage() {
     score: a.overall_score
   }))
 
-  if (isLoading && !mounted) {
+  if (error) return <ErrorState />
+
+  if (isLoading || !mounted) {
     return (
-      <div className="min-h-screen bg-[#F8F7FF] flex items-center justify-center">
-        <div className="w-8 h-8 border-4 border-[#7B61FF]/30 border-t-[#7B61FF] rounded-full animate-spin" />
+      <div className="max-w-[430px] mx-auto p-5">
+        <SkeletonCard height="h-[200px]" />
+        <SkeletonCard height="h-24 mt-4" />
+        <SkeletonText width="w-40 mt-6" />
+        <SkeletonCard height="h-16 mt-3" />
+        <SkeletonCard height="h-16 mt-3" />
+        <SkeletonCard height="h-16 mt-3" />
       </div>
     )
   }
@@ -139,7 +151,12 @@ export default function HistoryPage() {
         )}
       </AnimatePresence>
 
-      <div className="max-w-[430px] mx-auto pb-28">
+      <motion.div 
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3, ease: 'easeOut' }}
+        className="max-w-[430px] mx-auto pb-28"
+      >
         {/* HEADER */}
         <header className="px-5 pt-12 pb-4">
           <h1 className="font-bold text-2xl text-[#0F1117]">History</h1>
@@ -152,12 +169,18 @@ export default function HistoryPage() {
             </div>
             <h2 className="text-xl font-bold text-[#0F1117] mb-2">No analysis history yet</h2>
             <p className="text-[#6B7280] text-sm leading-relaxed">Your stack scores will appear here over time as you analyze your supplement stacks.</p>
-            <button 
+            <motion.button 
               onClick={() => router.push('/home')}
-              className="mt-8 bg-[#7B61FF] text-white px-8 py-3 rounded-2xl font-bold shadow-lg shadow-purple-100 active:scale-95 transition-transform"
+              whileTap={{ scale: 0.95 }}
+              className="mt-8 bg-[#7B61FF] text-white px-8 py-3 rounded-2xl font-bold shadow-lg shadow-purple-100 active:scale-95 transition-transform overflow-hidden"
+              style={{ 
+                WebkitTapHighlightColor: "transparent",
+                WebkitBackfaceVisibility: "hidden",
+                transform: "translateZ(0)"
+              }}
             >
               Start First Analysis
-            </button>
+            </motion.button>
           </div>
         ) : (
           <>
@@ -183,9 +206,14 @@ export default function HistoryPage() {
                   </div>
                   <div className="flex bg-[#F8F7FF] rounded-lg p-0.5 border border-gray-100">
                     {['30d', '7d'].map((r) => (
-                        <button key={r} onClick={() => setRange(r as any)} className={`px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider rounded-lg transition-all ${range === r ? 'bg-[#7B61FF] text-white shadow-sm' : 'text-[#9CA3AF]'}`}>
+                        <motion.button 
+                          key={r} 
+                          whileTap={{ scale: 0.95 }}
+                          onClick={() => setRange(r as any)} 
+                          className={`px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider rounded-lg transition-all ${range === r ? 'bg-[#7B61FF] text-white shadow-sm' : 'text-[#9CA3AF]'}`}
+                        >
                             {r === '30d' ? '30 Days' : '7 Days'}
-                        </button>
+                        </motion.button>
                     ))}
                   </div>
                 </div>
@@ -210,11 +238,16 @@ export default function HistoryPage() {
                     <motion.div 
                       initial={{ opacity: 0, y: 10 }} 
                       animate={{ opacity: 1, y: 0 }} 
+                      whileTap={{ scale: 0.98 }}
                       transition={{ delay: idx * 0.05 }}
                       key={record.id} 
                       onClick={() => { setSelectedRecord(record); fetchConflicts(record.id); }}
-                      className="bg-white rounded-2xl p-4 shadow-sm border border-gray-50 flex items-center justify-between cursor-pointer active:bg-gray-50 transition-colors select-none touch-manipulation"
-                      style={{ WebkitTapHighlightColor: "transparent" }}
+                      className="bg-white rounded-2xl p-4 shadow-sm border border-gray-50 flex items-center justify-between cursor-pointer active:bg-gray-50 transition-colors select-none touch-manipulation overflow-hidden"
+                      style={{ 
+                        WebkitTapHighlightColor: "transparent",
+                        WebkitBackfaceVisibility: "hidden",
+                        transform: "translateZ(0)"
+                      }}
                     >
                         <div className="flex items-center gap-4">
                             <div className={cn(
@@ -357,7 +390,7 @@ export default function HistoryPage() {
                         {/* STICKY FOOTER */}
                         <div 
                           className="p-6 pt-3 bg-white/80 backdrop-blur-md border-t border-gray-100 flex-shrink-0"
-                          style={{ paddingBottom: 'calc(24px + env(safe-area-inset-bottom))' }}
+                          style={{ paddingBottom: 'calc(32px + env(safe-area-inset-bottom))' }}
                         >
                             <button onClick={() => { setSelectedRecord(null); router.push('/analysis'); }} className="w-full h-14 rounded-2xl bg-[#7B61FF] text-white font-bold text-sm shadow-lg shadow-purple-200 active:scale-[0.98] transition-all">
                                 Re-analyze current stack
@@ -372,7 +405,6 @@ export default function HistoryPage() {
                                       showToast("Record deleted", "The analysis has been removed")
                                       setSelectedRecord(null)
                                     } catch (err) {
-                                      console.error('Delete error:', err)
                                       showToast("Action failed", "Could not delete the record", "error")
                                     }
                                 }}
@@ -391,30 +423,39 @@ export default function HistoryPage() {
             {[ 
               { icon: LayoutDashboard, label: 'Home', path: '/home' }, 
               { icon: Plus, label: '', path: '/add', special: true }, 
-              { icon: Star, label: 'Insights', path: '/insights' },
               { icon: BarChart3, label: 'Analysis', path: '/analysis' }, 
+              { icon: Star, label: 'Insights', path: '/insights' },
               { icon: Clock, label: 'History', path: '/history' } 
-            ].map((tab) => (
-              <Link 
-                key={tab.path} 
-                href={tab.path} 
-                className={`flex flex-col items-center gap-1 transition-colors ${tab.path === '/history' ? 'text-[#7B61FF]' : 'text-[#9CA3AF]'}`}
-              >
-                {tab.special ? (
-                  <div className="w-14 h-14 bg-[#7B61FF] rounded-full shadow-lg flex items-center justify-center active:scale-95 transition-transform">
-                    <Plus size={24} color="white" />
-                  </div>
-                ) : (
-                  <>
-                    <tab.icon size={22} />
-                    <span className="text-[10px] font-medium">{tab.label}</span>
-                  </>
-                )}
-                {tab.path === '/history' && <div className="w-1 h-1 rounded-full bg-[#7B61FF] mt-0.5" />}
-              </Link>
-            ))}
+            ].map((tab) => {
+              const isActive = pathname === tab.path
+              return (
+                <Link 
+                  key={tab.path} 
+                  href={tab.path} 
+                  prefetch={true}
+                  className={`flex flex-col items-center gap-1 transition-colors ${isActive ? 'text-[#7B61FF]' : 'text-[#9CA3AF]'}`}
+                >
+                  <motion.div
+                    whileTap={{ scale: tab.special ? 0.95 : 0.92 }}
+                    className="flex flex-col items-center gap-1"
+                  >
+                    {tab.special ? (
+                      <div className="w-14 h-14 bg-[#7B61FF] rounded-full shadow-lg flex items-center justify-center transition-transform">
+                        <Plus size={24} color="white" />
+                      </div>
+                    ) : (
+                      <>
+                        <tab.icon size={22} />
+                        <span className="text-[10px] font-medium">{tab.label}</span>
+                      </>
+                    )}
+                  </motion.div>
+                  {isActive && <div className="w-1 h-1 rounded-full bg-[#7B61FF] mt-0.5" />}
+                </Link>
+              )
+            })}
         </nav>
-      </div>
+      </motion.div>
     </div>
   )
 }
