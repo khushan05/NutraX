@@ -16,6 +16,7 @@ import ConflictSheet from "@/components/shared/conflict-sheet"
 import { ErrorState } from "@/components/shared/error-state"
 import { SkeletonCard, SkeletonText } from "@/components/ui/skeleton"
 import { useAppStore } from "@/stores/app-store"
+import { useScrollLock } from "@/hooks/use-scroll-lock"
 import type { ConflictResult } from "@/lib/analysis/engine"
 
 ChartJS.register(ArcElement, Tooltip, Legend)
@@ -43,6 +44,7 @@ export default function AnalysisPage() {
 
   const [selectedConflict, setSelectedConflict] = useState<ConflictResult | null>(null)
   const [activePairSheet, setActivePairSheet] = useState<'good' | 'watch' | 'conflict' | null>(null)
+  useScrollLock(!!activePairSheet || !!selectedConflict)
   const [error, setError] = useState(false)
 
   useEffect(() => {
@@ -417,6 +419,7 @@ export default function AnalysisPage() {
                 exit={{ y: '100%' }}
                 transition={{ type: 'spring', damping: 25, stiffness: 300 }}
                 className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white rounded-t-[32px] z-[70] flex flex-col max-h-[85vh] overflow-hidden"
+                style={{ overscrollBehaviorY: 'contain' }}
               >
               {/* FIXED HEADER */}
               <div className="pt-4 pb-2 flex-shrink-0 relative">

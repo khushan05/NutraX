@@ -24,6 +24,7 @@ import { cn, getVitaImage } from "@/lib/utils"
 import { Toast, ToastType } from "@/components/shared/toast"
 import { SkeletonCard, SkeletonText } from "@/components/ui/skeleton"
 import { ErrorState } from "@/components/shared/error-state"
+import { useScrollLock } from "@/hooks/use-scroll-lock"
 
 export default function HistoryPage() {
   const router = useRouter()
@@ -35,6 +36,7 @@ export default function HistoryPage() {
   const [error, setError] = useState(false)
   const [mounted, setMounted] = useState(false)
   const [selectedRecord, setSelectedRecord] = useState<any>(null)
+  useScrollLock(!!selectedRecord)
   const [conflicts, setConflicts] = useState<any[]>([])
   const [isConflictsLoading, setIsConflictsLoading] = useState(false)
   const [toast, setToast] = useState<{title: string, subtitle?: string, type: ToastType} | null>(null)
@@ -298,7 +300,7 @@ export default function HistoryPage() {
                       exit={{ y: '100%', opacity: 0 }} 
                       transition={{ type: "spring", damping: 30, stiffness: 300, mass: 1 }}
                       className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white rounded-t-[40px] z-50 flex flex-col max-h-[85vh] overflow-hidden shadow-2xl"
-                      style={{ willChange: "transform" }}
+                      style={{ willChange: "transform", overscrollBehaviorY: 'contain' }}
                     >
                         {/* FIXED HEADER */}
                         <div className="pt-4 pb-2 flex-shrink-0 bg-white">

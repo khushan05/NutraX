@@ -71,6 +71,7 @@ export default function AddPage() {
   const [toast, setToast] = useState<{title: string, subtitle?: string, type: ToastType} | null>(null)
   const [requestName, setRequestName] = useState('')
   const [requestSheet, setRequestSheet] = useState(false)
+  useScrollLock(sheetOpen || requestSheet)
   const [isRequesting, setIsRequesting] = useState(false)
 
   const stackIds = stackItems.map(i => i.supplement_id)
@@ -369,7 +370,8 @@ export default function AddPage() {
               className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white z-[70] rounded-t-[32px] px-6 pt-4"
               style={{ 
                 willChange: "transform",
-                paddingBottom: 'calc(32px + env(safe-area-inset-bottom))'
+                paddingBottom: 'calc(32px + env(safe-area-inset-bottom))',
+                overscrollBehaviorY: 'contain'
               }}
             >
               <div className="w-10 h-1 bg-gray-200 rounded-full mx-auto mb-5"/>
@@ -438,7 +440,8 @@ export default function AddPage() {
               className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white rounded-t-[32px] z-[70] p-6"
               style={{ 
                 willChange: "transform",
-                paddingBottom: 'calc(32px + env(safe-area-inset-bottom))'
+                paddingBottom: 'calc(32px + env(safe-area-inset-bottom))',
+                overscrollBehaviorY: 'contain'
               }}
             >
               <div className="w-10 h-1 bg-gray-200 rounded-full mx-auto mb-5"/>

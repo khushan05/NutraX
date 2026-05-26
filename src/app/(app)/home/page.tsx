@@ -24,6 +24,7 @@ import { Card } from "@/components/ui/card"
 import { cn, getVitaImage } from "@/lib/utils"
 import { Toast, ToastType } from "@/components/shared/toast"
 import { useAppStore } from "@/stores/app-store"
+import { useScrollLock } from "@/hooks/use-scroll-lock"
 import { SkeletonCard, SkeletonText } from "@/components/ui/skeleton"
 import { ErrorState } from "@/components/shared/error-state"
 
@@ -92,6 +93,7 @@ export default function HomePage() {
   const [mounted, setMounted] = useState(false)
   const [selectedItem, setSelectedItem] = useState<StackItem | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
+  useScrollLock(sheetOpen)
   const [isRemoving, setIsRemoving] = useState(false)
   const [toast, setToast] = useState<{title: string, subtitle?: string, type: ToastType} | null>(null)
   const [error, setError] = useState(false)
@@ -408,7 +410,7 @@ export default function HomePage() {
                   transition={{ type: "spring", damping: 25, stiffness: 300 }}
                   onClick={(e) => e.stopPropagation()}
                   className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white rounded-t-[32px] z-50 flex flex-col max-h-[85vh] overflow-hidden"
-                  style={{ willChange: "transform" }}
+                  style={{ willChange: "transform", overscrollBehaviorY: "contain" }}
                 >
                   {/* Subtle Top Accent Glow */}
                   {(() => {

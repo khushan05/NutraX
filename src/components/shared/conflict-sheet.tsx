@@ -58,7 +58,8 @@ export default function ConflictSheet({ conflict, onClose }: ConflictSheetProps)
           className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white rounded-t-[32px] z-50 p-6 max-h-[85vh] overflow-y-auto"
           style={{ 
             willChange: "transform",
-            paddingBottom: 'calc(32px + env(safe-area-inset-bottom))'
+            paddingBottom: 'calc(32px + env(safe-area-inset-bottom))',
+            overscrollBehaviorY: 'contain'
           }}
         >
           {/* DRAG HANDLE */}
