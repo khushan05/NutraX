@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation"
 import { User } from "@supabase/supabase-js"
 import { ChevronLeft, Loader2, Check } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
-import { ChevronLeft, Loader2, Check, Zap, Shield, Moon, Dumbbell, Brain, Heart, Droplets, Activity, HeartPulse, Stethoscope, Dna, CalendarDays, RefreshCw, Hourglass } from "lucide-react"
+import { Toast, ToastType } from "@/components/shared/toast"
+import { cn } from "@/lib/utils"
 
 const GOALS = [
   { id: "energy", label: "Energy", icon: Zap },
@@ -41,9 +42,15 @@ export default function ProfileSetupPage() {
   const [selectedConditions, setSelectedConditions] = useState<string[]>([])
   const [frequency, setFrequency] = useState<string | null>(null)
   const [user, setUser] = useState<User | null>(null)
+  const [toast, setToast] = useState<{title: string, subtitle?: string, type: ToastType} | null>(null)
   
   const router = useRouter()
   const supabase = createClient()
+
+  const showToast = (title: string, subtitle?: string, type: ToastType = 'success') => {
+    setToast({ title, subtitle, type })
+    setTimeout(() => setToast(null), 3000)
+  }
 
   useEffect(() => {
     const getUser = async () => {
@@ -130,7 +137,7 @@ export default function ProfileSetupPage() {
       router.push('/home')
     } catch (error) {
       const err = error as Error
-      alert(err.message || "Something went wrong. Please try again.")
+      showToast("Error", err.message || "Something went wrong. Please try again.", "error")
     } finally {
       setLoading(false)
     }
@@ -144,6 +151,13 @@ export default function ProfileSetupPage() {
 
   return (
     <main className="h-[100dvh] w-full bg-gradient-to-br from-[#7B61FF] to-[#4528D6] font-sans flex flex-col items-center overflow-hidden">
+      {/* Toast */}
+      <AnimatePresence>
+        {toast && (
+            <Toast title={toast.title} subtitle={toast.subtitle} type={toast.type} />
+        )}
+      </AnimatePresence>
+
       <motion.div 
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}

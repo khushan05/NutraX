@@ -103,7 +103,7 @@ export default function HomePage() {
 
   const [userName, setUserName] = useState('')
   const [userInitial, setUserInitial] = useState('U')
-  const [mounted, setMounted] = useState(false)
+  const [mounted, setMounted] = useState(true)
   const [selectedItem, setSelectedItem] = useState<StackItem | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
   useScrollLock(sheetOpen)
@@ -450,7 +450,8 @@ export default function HomePage() {
                   <div className="pt-6 pb-2 flex-shrink-0 relative z-10">
                     <button 
                       onClick={() => setSheetOpen(false)}
-                      className="absolute top-4 right-6 w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 active:scale-90 transition-transform"
+                      className="absolute top-4 right-6 w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 active:scale-90 transition-transform select-none touch-manipulation"
+                      style={{ WebkitTapHighlightColor: "transparent" }}
                     >
                       <X size={18} />
                     </button>

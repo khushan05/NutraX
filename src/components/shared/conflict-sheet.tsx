@@ -65,7 +65,8 @@ export default function ConflictSheet({ conflict, onClose }: ConflictSheetProps)
         >
           <button 
             onClick={onClose}
-            className="absolute top-4 right-6 w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 active:scale-90 transition-transform"
+            className="absolute top-4 right-6 w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 active:scale-90 transition-transform select-none touch-manipulation"
+            style={{ WebkitTapHighlightColor: "transparent" }}
           >
             <X size={18} />
           </button>

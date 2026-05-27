@@ -16,7 +16,8 @@ import {
   Minus,
   X,
   History,
-  Check
+  Check,
+  AlertCircle
 } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { ScoreTrendChart } from "@/components/shared/score-trend-chart"
@@ -26,6 +27,7 @@ import { Toast, ToastType } from "@/components/shared/toast"
 import { SkeletonCard, SkeletonText } from "@/components/ui/skeleton"
 import { ErrorState } from "@/components/shared/error-state"
 import { useScrollLock } from "@/hooks/use-scroll-lock"
+import { ConfirmationDialog } from "@/components/shared/confirmation-dialog"
 
 export default function HistoryPage() {
   const router = useRouter()
@@ -37,7 +39,9 @@ export default function HistoryPage() {
   const [error, setError] = useState(false)
   const [mounted, setMounted] = useState(false)
   const [selectedRecord, setSelectedRecord] = useState<any>(null)
-  useScrollLock(!!selectedRecord)
+  const [isDeleting, setIsDeleting] = useState(false)
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  useScrollLock(!!selectedRecord || showDeleteConfirm)
   const [conflicts, setConflicts] = useState<any[]>([])
   const [isConflictsLoading, setIsConflictsLoading] = useState(false)
   const [toast, setToast] = useState<{title: string, subtitle?: string, type: ToastType} | null>(null)
@@ -75,6 +79,23 @@ export default function HistoryPage() {
   const showToast = (title: string, subtitle?: string, type: ToastType = 'success') => {
     setToast({ title, subtitle, type })
     setTimeout(() => setToast(null), 3000)
+  }
+
+  const handleDelete = async () => {
+    if (!selectedRecord) return
+    setIsDeleting(true)
+    try {
+      await supabase.from('analysis_conflicts').delete().eq('analysis_id', selectedRecord.id)
+      await supabase.from('analyses').delete().eq('id', selectedRecord.id)
+      setAnalyses(prev => prev.filter(a => a.id !== selectedRecord.id))
+      showToast("Record deleted", "The analysis has been removed")
+      setSelectedRecord(null)
+      setShowDeleteConfirm(false)
+    } catch (err) {
+      showToast("Action failed", "Could not delete the record", "error")
+    } finally {
+      setIsDeleting(false)
+    }
   }
 
   const latestScore = analyses[0]?.overall_score || 0
@@ -314,7 +335,13 @@ export default function HistoryPage() {
                                 <h2 className="text-xl font-bold text-[#0F1117]">Analysis Report</h2>
                                 <p className="text-xs text-[#9CA3AF] font-medium mt-0.5">{formatDate(selectedRecord.created_at)}</p>
                               </div>
-                              <button onClick={() => setSelectedRecord(null)} className="w-10 h-10 rounded-full bg-[#F8F7FF] flex items-center justify-center text-gray-400 active:scale-90 transition-transform"><X size={20} /></button>
+                              <button 
+                                onClick={() => setSelectedRecord(null)} 
+                                className="w-12 h-12 -mr-2 rounded-full bg-[#F8F7FF] flex items-center justify-center text-gray-400 active:scale-90 transition-transform select-none touch-manipulation"
+                                style={{ WebkitTapHighlightColor: "transparent" }}
+                              >
+                                <X size={20} />
+                              </button>
                           </div>
                         </div>
 
@@ -404,18 +431,7 @@ export default function HistoryPage() {
                                 Re-analyze current stack
                             </button>
                             <button
-                                onClick={async () => {
-                                    if (!confirm('Permanently delete this analysis from your history?')) return
-                                    try {
-                                      await supabase.from('analysis_conflicts').delete().eq('analysis_id', selectedRecord.id)
-                                      await supabase.from('analyses').delete().eq('id', selectedRecord.id)
-                                      setAnalyses(prev => prev.filter(a => a.id !== selectedRecord.id))
-                                      showToast("Record deleted", "The analysis has been removed")
-                                      setSelectedRecord(null)
-                                    } catch (err) {
-                                      showToast("Action failed", "Could not delete the record", "error")
-                                    }
-                                }}
+                                onClick={() => setShowDeleteConfirm(true)}
                                 className="w-full h-12 text-red-500 font-bold text-[11px] uppercase tracking-wider mt-1 hover:bg-red-50 rounded-xl transition-colors"
                             >
                                 Delete Record
@@ -425,6 +441,18 @@ export default function HistoryPage() {
                 </div>
             )}
         </AnimatePresence>
+
+        <ConfirmationDialog 
+          isOpen={showDeleteConfirm}
+          onClose={() => setShowDeleteConfirm(false)}
+          onConfirm={handleDelete}
+          isLoading={isDeleting}
+          isDestructive={true}
+          title="Delete Analysis?"
+          description="This will permanently remove this analysis from your history. This action cannot be undone."
+          confirmLabel="Delete"
+          cancelLabel="Cancel"
+        />
         
         {/* BOTTOM NAV */}
         <nav className="fixed bottom-0 w-full max-w-[430px] bg-white/95 backdrop-blur-sm border-t border-gray-100 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] px-4 py-3 flex justify-around items-center z-50" style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}>

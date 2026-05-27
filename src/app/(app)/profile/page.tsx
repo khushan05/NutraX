@@ -60,7 +60,11 @@ const Sheet = ({ title, children, onClose, footer }: SheetProps) => (
           <div className="pt-6 pb-2 flex-shrink-0">
             <div className="flex justify-between items-center px-6 mb-4">
                 <h2 className="text-lg font-bold text-[#0F1117]">{title}</h2>
-                <button onClick={onClose} className="p-1 hover:bg-gray-100 rounded-full transition-colors">
+                <button 
+                  onClick={onClose} 
+                  className="w-10 h-10 -mr-2 rounded-full hover:bg-gray-100 flex items-center justify-center transition-colors select-none touch-manipulation"
+                  style={{ WebkitTapHighlightColor: "transparent" }}
+                >
                   <X size={20} className="text-[#9CA3AF]" />
                 </button>
             </div>
@@ -368,7 +372,11 @@ const WaitlistSheet = ({ email, userId, onJoined, onClose, showToast }: Waitlist
         <div className="pt-6 pb-2 flex-shrink-0">
           <div className="flex justify-between items-center px-6 mb-4">
             <h2 className="text-lg font-bold text-[#0F1117]">NutraX Pro</h2>
-            <button onClick={onClose} className="p-1 hover:bg-gray-100 rounded-full transition-colors">
+            <button 
+              onClick={onClose} 
+              className="w-10 h-10 -mr-2 rounded-full hover:bg-gray-100 flex items-center justify-center transition-colors select-none touch-manipulation"
+              style={{ WebkitTapHighlightColor: "transparent" }}
+            >
               <X size={20} className="text-[#9CA3AF]" />
             </button>
           </div>

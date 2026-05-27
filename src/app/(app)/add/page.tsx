@@ -407,10 +407,11 @@ export default function AddPage() {
                 transform: "translateZ(0)"
               }}
             >
-              <div className="pt-2 flex-shrink-0 relative">
+              <div className="pt-6 pb-2 flex-shrink-0 relative z-10">
                 <button 
-                  onClick={() => setSheetOpen(false)}
-                  className="absolute -top-1 right-0 w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 active:scale-90 transition-transform"
+                  onClick={() => setSelectedSupp(null)}
+                  className="absolute top-4 right-6 w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 active:scale-90 transition-transform select-none touch-manipulation"
+                  style={{ WebkitTapHighlightColor: "transparent" }}
                 >
                   <X size={18} />
                 </button>
@@ -481,7 +482,8 @@ export default function AddPage() {
             >
               <button 
                 onClick={() => setRequestSheet(false)}
-                className="absolute top-4 right-6 w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 active:scale-90 transition-transform"
+                className="absolute top-4 right-6 w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 active:scale-90 transition-transform select-none touch-manipulation"
+                style={{ WebkitTapHighlightColor: "transparent" }}
               >
                 <X size={18} />
               </button>
