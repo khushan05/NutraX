@@ -4,7 +4,24 @@ import { useState, useEffect } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { useRouter } from "next/navigation"
 import { User } from "@supabase/supabase-js"
-import { ChevronLeft, Loader2, Check } from "lucide-react"
+import { 
+  ChevronLeft, 
+  Loader2, 
+  Check, 
+  Zap, 
+  Shield, 
+  Moon, 
+  Dumbbell, 
+  Brain, 
+  Heart, 
+  Droplets, 
+  Activity, 
+  Stethoscope, 
+  Dna, 
+  CalendarDays, 
+  RefreshCw, 
+  Hourglass 
+} from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { Toast, ToastType } from "@/components/shared/toast"
 import { cn } from "@/lib/utils"
