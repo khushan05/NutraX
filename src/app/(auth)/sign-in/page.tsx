@@ -53,12 +53,12 @@ export default function SignInPage() {
 
   const handleGoogleSignIn = async () => {
     try {
-      const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+      const origin = window.location.origin;
 
       const { error: googleError } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${baseUrl}/auth/callback`,
+          redirectTo: `${origin}/auth/callback`,
         },
       })
       if (googleError) throw googleError

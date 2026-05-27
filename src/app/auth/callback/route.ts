@@ -2,27 +2,32 @@ import { createClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
 
 export async function GET(request: Request) {
-  const host = request.headers.get('host')
-  const protocol = process.env.NODE_ENV === 'development' ? 'http' : 'https'
-  const baseUrl = `${protocol}://${host}`
-
-  const { searchParams } = new URL(request.url)
+  const { searchParams, origin } = new URL(request.url)
   const code = searchParams.get('code')
+  const next = searchParams.get('next') ?? '/'
+
   if (code) {
     const supabase = await createClient()
-    const { data, error } = await 
-      supabase.auth.exchangeCodeForSession(code)
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code)
+    
     if (!error && data.user) {
+      // Check if profile exists to determine redirect target
       const { data: profile } = await supabase
         .from('user_profiles')
         .select('user_id')
         .eq('user_id', data.user.id)
         .single()
+
       if (!profile) {
-        return NextResponse.redirect(new URL('/onboarding/profile-setup', baseUrl))
+        return NextResponse.redirect(`${origin}/onboarding/profile-setup`)
       }
-      return NextResponse.redirect(new URL('/home', baseUrl))
+
+      // Allow a 'next' param or default to /home for existing users
+      const redirectUrl = next !== '/' ? `${origin}${next}` : `${origin}/home`
+      return NextResponse.redirect(redirectUrl)
     }
   }
-  return NextResponse.redirect(new URL('/sign-in', baseUrl))
+
+  // Fallback if code exchange fails
+  return NextResponse.redirect(`${origin}/sign-in?error=auth_failed`)
 }

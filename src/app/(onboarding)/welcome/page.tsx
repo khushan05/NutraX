@@ -3,9 +3,22 @@
 import { useRouter } from "next/navigation"
 import Image from "next/image"
 import { motion } from "framer-motion"
+import { useEffect } from "react"
+import { createClient } from "@/lib/supabase/client"
 
 export default function WelcomePage() {
   const router = useRouter()
+  const supabase = createClient()
+
+  useEffect(() => {
+    const checkAuth = async () => {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (user) {
+        router.push('/home')
+      }
+    }
+    checkAuth()
+  }, [router, supabase])
 
   return (
     <div className="min-h-svh w-full bg-[#E5E7EB] flex items-center justify-center font-sans">

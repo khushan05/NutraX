@@ -37,7 +37,7 @@ export default function SignUpPage() {
     setLoading(true)
     setError(null)
     try {
-      const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+      const origin = window.location.origin;
       const { error: signUpError } = await supabase.auth.signUp({
         email: data.email,
         password: data.password,
@@ -45,13 +45,13 @@ export default function SignUpPage() {
           data: {
             full_name: data.name,
           },
-          emailRedirectTo: `${baseUrl}/auth/callback`,
+          emailRedirectTo: `${origin}/auth/callback`,
         },
       })
 
       if (signUpError) throw signUpError
 
-      router.push("/profile-setup")
+      router.push("/onboarding/profile-setup")
     } catch (err) {
       setError((err as Error).message || "Failed to create account")
     } finally {
@@ -61,12 +61,12 @@ export default function SignUpPage() {
 
   const handleGoogleSignUp = async () => {
     try {
-      const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+      const origin = window.location.origin;
 
       const { error: googleError } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${baseUrl}/auth/callback`,
+          redirectTo: `${origin}/auth/callback`,
         },
       })
       if (googleError) throw googleError

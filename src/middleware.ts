@@ -1,57 +1,52 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-import type { Database } from "@/types";
-
-const protectedRoutes = [
-  "/home",
-  "/add",
-  "/analysis",
-  "/score",
-  "/history",
-  "/profile",
-];
-
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({
-    request,
+    request: {
+      headers: request.headers,
+    },
   });
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (!supabaseUrl || !supabaseAnonKey) {
-    throw new Error("Missing Supabase environment variables.");
+    return response;
   }
 
-  const supabase = createServerClient<Database>(supabaseUrl, supabaseAnonKey, {
+  const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
     cookies: {
       getAll() {
         return request.cookies.getAll();
       },
-      setAll(cookiesToSet, headers) {
-        cookiesToSet.forEach(({ name, value }) => {
-          request.cookies.set(name, value);
-        });
-
+      setAll(cookiesToSet) {
+        cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
         response = NextResponse.next({
           request,
         });
-
-        cookiesToSet.forEach(({ name, value, options }) => {
-          response.cookies.set(name, value, options);
-        });
-
-        Object.entries(headers).forEach(([key, value]) => {
-          response.headers.set(key, value);
-        });
+        cookiesToSet.forEach(({ name, value, options }) =>
+          response.cookies.set(name, value, options)
+        );
       },
     },
   });
 
+  // IMPORTANT: Avoid writing any logic between createServerClient and
+  // supabase.auth.getUser(). A simple mistake can make it very hard to debug
+  // issues with sessions being lost.
   const {
     data: { user },
   } = await supabase.auth.getUser();
+
+  const protectedRoutes = [
+    "/home",
+    "/add",
+    "/analysis",
+    "/score",
+    "/history",
+    "/profile",
+  ];
 
   const isProtectedRoute = protectedRoutes.some(
     (route) =>
@@ -60,19 +55,9 @@ export async function middleware(request: NextRequest) {
   );
 
   if (!user && isProtectedRoute) {
-    const host = request.headers.get('host')
-    const protocol = process.env.NODE_ENV === 'development' ? 'http' : 'https'
-    const baseUrl = `${protocol}://${host}`
-    const redirectUrl = new URL('/sign-in', baseUrl);
-    console.log('DEBUG: Middleware Redirecting to:', redirectUrl.toString())
-
-    const redirectResponse = NextResponse.redirect(redirectUrl);
-
-    response.cookies.getAll().forEach((cookie) => {
-      redirectResponse.cookies.set(cookie);
-    });
-
-    return redirectResponse;
+    const url = request.nextUrl.clone();
+    url.pathname = "/sign-in";
+    return NextResponse.redirect(url);
   }
 
   return response;
