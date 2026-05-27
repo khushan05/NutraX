@@ -100,7 +100,8 @@ export default function AddPage() {
   const { 
     stackItems, 
     setStackItems, 
-    refreshEntireStackAnalysis 
+    refreshEntireStackAnalysis,
+    isAnalyzing
   } = useAppStore()
 
   const [supplements, setSupplements] = useState<Supplement[]>([])
@@ -185,7 +186,7 @@ export default function AddPage() {
   }, [router, supabase, mounted])
 
   const handleAdd = async () => {
-    if (!selectedSupp || !stackId || !dosage) return
+    if (!selectedSupp || !stackId || !dosage || isAnalyzing) return
     
     const addedSupplement = selectedSupp
     const newItem: any = {
@@ -398,7 +399,7 @@ export default function AddPage() {
               initial={{ y: '100%', opacity: 0.9 }} 
               animate={{ y: 0, opacity: 1 }} 
               exit={{ y: '100%', opacity: 0.9 }} 
-              transition={{ type: 'spring', damping: 30, stiffness: 350, mass: 0.8 }}
+              transition={{ type: "spring", damping: 30, stiffness: 350, mass: 0.8 }}
               className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white z-[70] rounded-t-[32px] px-6 pt-4"
               style={{ 
                 willChange: "transform, opacity",
@@ -437,17 +438,21 @@ export default function AddPage() {
                 </div>
               ) : (
                 <motion.button 
-                  whileTap={{ scale: 0.97 }}
-                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: isAnalyzing ? 1 : 0.97 }}
+                  whileHover={{ scale: isAnalyzing ? 1 : 1.02 }}
+                  disabled={isAnalyzing}
                   onClick={handleAdd} 
-                  className="w-full h-14 mt-6 bg-[#7B61FF] text-white rounded-2xl font-bold text-sm shadow-lg shadow-purple-200 flex items-center justify-center gap-2 transition-all overflow-hidden"
+                  className={cn(
+                    "w-full h-14 mt-6 bg-[#7B61FF] text-white rounded-2xl font-bold text-sm shadow-lg shadow-purple-200 flex items-center justify-center gap-2 transition-all overflow-hidden",
+                    isAnalyzing && "opacity-80 cursor-default"
+                  )}
                   style={{ 
                     WebkitTapHighlightColor: "transparent",
                     WebkitBackfaceVisibility: "hidden",
                     transform: "translateZ(0)"
                   }}
                 >
-                  Add to Stack
+                  {isAnalyzing ? "Processing..." : "Add to Stack"}
                 </motion.button>
               )}
             </motion.div>
@@ -457,26 +462,24 @@ export default function AddPage() {
 
       <AnimatePresence>
         {requestSheet && (
-          <div className="fixed inset-0 z-[60]">
+          <div className="fixed inset-0 z-[80] flex items-center justify-center p-6">
             <motion.div 
               initial={{ opacity: 0 }} 
               animate={{ opacity: 1 }} 
-              exit={{ opacity: 0 }} 
-              transition={{ duration: 0.2, ease: "linear" }}
+              exit={{ opacity: 0 }}
               onClick={() => setRequestSheet(false)} 
               className="absolute inset-0 bg-black/40 backdrop-blur-sm" 
-              style={{ willChange: "opacity" }}
             />
             <motion.div 
               initial={{ y: '100%', opacity: 0.9 }} 
               animate={{ y: 0, opacity: 1 }} 
               exit={{ y: '100%', opacity: 0.9 }} 
-              transition={{ type: 'spring', damping: 30, stiffness: 350, mass: 0.8 }}
+              transition={{ type: "spring", damping: 30, stiffness: 350, mass: 0.8 }}
               className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white rounded-t-[32px] z-[70] p-6 pt-10"
               style={{ 
                 willChange: "transform, opacity",
                 paddingBottom: 'calc(32px + env(safe-area-inset-bottom))',
-                overscrollBehaviorY: 'contain',
+                overscrollBehaviorY: "contain",
                 transform: "translateZ(0)"
               }}
             >
@@ -514,37 +517,33 @@ export default function AddPage() {
               <motion.button
                 whileTap={{ scale: 0.97 }}
                 whileHover={{ scale: 1.02 }}
+                disabled={isRequesting}
                 onClick={async () => {
                   if (!requestName.trim()) return
                   setIsRequesting(true)
                   try {
                     const { data: { user } } = await supabase.auth.getUser()
-                    if (!user) throw new Error('Not logged in')
+                    if (!user) return
                     
-                    await supabase
+                    const { error } = await supabase
                       .from('supplement_requests')
                       .insert({
                         user_id: user.id,
-                        supplement_name: requestName.trim(),
-                        status: 'pending'
+                        supplement_name: requestName
                       })
+
+                    if (error) throw error
                     
+                    showToast("Request sent", "Thank you for helping us grow!")
                     setRequestSheet(false)
                     setRequestName('')
-                    showToast("Request submitted", "We’ll check it soon", "waitlist")
-                  } catch {
-                    showToast("Action failed", "Could not send your request", "error")
+                  } catch (err) {
+                    showToast("Request failed", "Please try again later", "error")
                   } finally {
                     setIsRequesting(false)
                   }
                 }}
-                disabled={!requestName.trim() || isRequesting}
-                className="w-full h-14 bg-[#7B61FF] text-white rounded-2xl font-bold text-sm shadow-lg shadow-purple-200 transition-all disabled:opacity-50 overflow-hidden"
-                style={{ 
-                  WebkitTapHighlightColor: "transparent",
-                  WebkitBackfaceVisibility: "hidden",
-                  transform: "translateZ(0)"
-                }}
+                className={cn("w-full h-14 bg-[#7B61FF] text-white rounded-2xl font-bold text-sm shadow-lg shadow-purple-200 flex items-center justify-center gap-2", isRequesting && "opacity-70")}
               >
                 {isRequesting ? 'Sending...' : 'Send Request'}
               </motion.button>

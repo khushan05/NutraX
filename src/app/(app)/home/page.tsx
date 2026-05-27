@@ -225,9 +225,12 @@ export default function HomePage() {
         {score !== null && stackItems.length > 0 ? (
           <div className="mx-5 mb-6">
             <motion.div
-              onClick={() => router.push('/analysis')}
-              whileTap={{ scale: 0.98 }}
-              className="bg-gradient-to-br from-[#7B61FF] to-[#4528D6] rounded-[32px] p-6 text-white relative overflow-hidden shadow-xl shadow-purple-200/30 cursor-pointer group transition-all"
+              onClick={() => { if (!isAnalyzing) router.push('/analysis') }}
+              whileTap={{ scale: isAnalyzing ? 1 : 0.98 }}
+              className={cn(
+                "bg-gradient-to-br from-[#7B61FF] to-[#4528D6] rounded-[32px] p-6 text-white relative overflow-hidden shadow-xl shadow-purple-200/30 transition-all",
+                isAnalyzing ? "cursor-default opacity-90" : "cursor-pointer group"
+              )}
               style={{ minHeight: '160px' }}
             >
               <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -mr-10 -mt-10 blur-3xl pointer-events-none" />
@@ -256,9 +259,15 @@ export default function HomePage() {
                     <span className="text-[11px] font-medium opacity-60">Score</span>
                   </div>
 
-                  <button className="bg-white text-[#7B61FF] font-bold text-[12px] px-5 py-2.5 rounded-xl shadow-lg shadow-black/5 flex items-center gap-1.5 transition-all">
+                  <button 
+                    disabled={isAnalyzing}
+                    className={cn(
+                      "bg-white text-[#7B61FF] font-bold text-[12px] px-5 py-2.5 rounded-xl shadow-lg shadow-black/5 flex items-center gap-1.5 transition-all",
+                      isAnalyzing && "opacity-80"
+                    )}
+                  >
                     {isAnalyzing ? 'Analyzing...' : 'View Analysis'}
-                    <ChevronRight size={13} />
+                    {!isAnalyzing && <ChevronRight size={13} />}
                   </button>
                 </div>
               </div>
@@ -538,7 +547,9 @@ export default function HomePage() {
                     style={{ paddingBottom: 'calc(32px + env(safe-area-inset-bottom))' }}
                   >
                     <button
+                      disabled={isAnalyzing}
                       onClick={async () => {
+                        if (isAnalyzing) return
                         setIsRemoving(true)
                         // 1. Optimistic UI update
                         const itemToRemove = selectedItem
@@ -572,10 +583,13 @@ export default function HomePage() {
                           setIsRemoving(false)
                         }
                       }}
-                      className="w-full h-14 bg-red-50 border border-red-100 text-red-500 rounded-2xl font-bold text-sm flex items-center justify-center select-none touch-manipulation active:scale-[0.98] transition-all"
+                      className={cn(
+                        "w-full h-14 bg-red-50 border border-red-100 text-red-500 rounded-2xl font-bold text-sm flex items-center justify-center select-none touch-manipulation active:scale-[0.98] transition-all",
+                        isAnalyzing && "opacity-70 cursor-default"
+                      )}
                       style={{ WebkitTapHighlightColor: "transparent" }}
                     >
-                      {isRemoving ? 'Removing...' : 'Remove from Stack'}
+                      {isRemoving ? 'Removing...' : (isAnalyzing ? 'Processing...' : 'Remove from Stack')}
                     </button>
                     <button
                       onClick={() => setSheetOpen(false)}

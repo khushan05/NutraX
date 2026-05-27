@@ -29,6 +29,7 @@ interface AppStore {
   isAnalyzing: boolean;
   isLoadingStack: boolean;
   historyCount: number;
+  analysisRequestId: number;
   
   // Actions
   setStackItems: (items: StackItem[]) => void;
@@ -42,6 +43,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
   isAnalyzing: false,
   isLoadingStack: true,
   historyCount: 0,
+  analysisRequestId: 0,
 
   setStackItems: (items) => set({ stackItems: items }),
 
@@ -149,8 +151,11 @@ export const useAppStore = create<AppStore>((set, get) => ({
   },
 
   refreshEntireStackAnalysis: async () => {
-    const { stackItems } = get();
+    const { stackItems, analysisRequestId } = get();
+    const currentRequestId = analysisRequestId + 1;
     
+    set({ analysisRequestId: currentRequestId });
+
     // Interaction analysis requires at least 2 supplements.
     // Explicitly set null if < 2 to avoid stale historical data.
     if (stackItems.length < 2) {
@@ -158,7 +163,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
       return;
     }
 
-    set({ isAnalyzing: true });
+    set({ isAnalyzing: true, latestAnalysis: null }); // Clear previous state to ensure fresh results
     const supabase = createBrowserClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -178,19 +183,25 @@ export const useAppStore = create<AppStore>((set, get) => ({
       if (!stack) return;
 
       const result = await runAnalysis(user.id, stack.id, stackItems);
-      set({ latestAnalysis: result });
       
-      // Update history count after new analysis
-      const { count } = await supabase
-        .from('analyses')
-        .select('id', { count: 'exact', head: true })
-        .eq('user_id', user.id);
-      set({ historyCount: count || 0 });
+      // Sequencing Check: Only update if this is still the latest request
+      if (get().analysisRequestId === currentRequestId) {
+        set({ latestAnalysis: result });
+        
+        // Update history count after new analysis
+        const { count } = await supabase
+          .from('analyses')
+          .select('id', { count: 'exact', head: true })
+          .eq('user_id', user.id);
+        set({ historyCount: count || 0 });
+      }
 
     } catch (err) {
       console.error("Analysis refresh failed:", err);
     } finally {
-      set({ isAnalyzing: false });
+      if (get().analysisRequestId === currentRequestId) {
+        set({ isAnalyzing: false });
+      }
     }
   }
 }));
