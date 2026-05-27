@@ -65,4 +65,28 @@ NutraX is a premium supplement stack analyzer built with a focus on high-end des
   - Removed browser-default mobile tap highlights using `-webkit-tap-highlight-color: transparent` and `touch-manipulation`.
   - Polished touch interactions and animations across Home and Analysis screens.
 - **Analysis Engine:** Updated score calculation logic to include balance dosage penalties and a refined synergy score bonus.
+- **History Chart Labeling:**
+  - Implemented range-first labeling logic for the History chart.
+  - **7 DAYS view:** Displays weekday labels (Mon, Tue, Wed) for a wellness-tracking feel.
+  - **30 DAYS view:** Displays date labels (May 16, May 22).
+  - Prioritizes UI range selection over raw data density to ensure consistent UX.
+- **State Logic Standard (Current vs. Historical):**
+  - Formally separated **Current Stack Data** from **Historical Data**.
+  - **STATE A (Brand New):** 0 items, 0 history. Shows onboarding-style empty states.
+  - **STATE B (Returning):** 0-1 items, >0 history. Resets current metrics/greetings but preserves access to longitudinal history and total analysis counts in Profile/History.
+  - **Threshold:** Interaction analysis and current scores require at least **2 supplements**.
+- **Performance & Input Optimization:**
+  - **Add Supplement Screen:** Isolated search state with a 150ms debounce and memoized supplement list items (`SupplementItem`).
+  - Achieved instant typing feedback and 60fps category switching by preventing heavy re-renders during active user input.
+  - **Filtering UX:** Search now acts as an internal global filter that ignores category selection during active typing, with automatic context restoration upon clearing.
+- **Premium Sheet Experience:**
+  - **Scroll Locking:** Implemented `useScrollLock` to prevent background "scroll bleed", rubber-banding, and overscroll chaining when sheets are open.
+  - **UX Refinement:** Removed top drag handles from all sheets to align with a clean "modal panel" aesthetic.
+  - **Animation Tuning:** Optimized transitions using high-performance `translateY` and `opacity` with hardware acceleration (`translateZ(0)`).
+  - **Accessibility:** Added consistent cross (`X`) icons to the top-right of all bottom sheets and standardized safe-area bottom padding (`32px + env(safe-area-inset-bottom)`).
+- **Auth Screen Polish:**
+  - Standardized the use of the new white-background `app-icon.png` in sign-in/sign-up flows.
+  - Refined the "Create Account" layout with improved vertical balance, wellness-focused subtitles, and softened Google button styling.
+- **UI Responsiveness:**
+  - Fixed text clipping and horizontal scrolling for filter/category pills on small Android and narrow mobile screens using `min-w-fit` and `flex-shrink-0`.
 

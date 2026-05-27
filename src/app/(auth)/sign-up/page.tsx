@@ -92,15 +92,15 @@ export default function SignUpPage() {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3, ease: 'easeOut' }}
-            className="w-full max-w-sm flex flex-col gap-6 mt-[-40px]"
+            className="w-full max-w-sm flex flex-col gap-6 mt-[-60px]"
           >
             {/* 1. Logo + Title */}
             <div className="flex flex-col items-center text-center">
-              <div className="mb-6 overflow-hidden rounded-2xl shadow-lg shadow-purple-500/20">
+              <div className="mb-6 overflow-hidden rounded-2xl shadow-lg shadow-purple-500/10">
                 <Image
                   src="/assets/app-icon.png"
-                  width={80}
-                  height={80}
+                  width={72}
+                  height={72}
                   alt="NutraX"
                   className="rounded-2xl"
                   priority
@@ -109,19 +109,19 @@ export default function SignUpPage() {
               <h2 className="text-[28px] font-semibold text-[#0F1117] leading-tight">
                 Create account
               </h2>
-              <p className="text-[#6B7280] text-sm mt-1">
-                Start your journey to a better stack
+              <p className="text-[#6B7280] text-sm mt-2">
+                Build a smarter supplement routine
               </p>
             </div>
 
             {/* 2. Google Button */}
             <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.97 }}
+              whileHover={{ scale: 1.01 }}
+              whileTap={{ scale: 0.98 }}
               onClick={handleGoogleSignUp}
               className={cn(
-                "flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-gray-200 bg-white transition-all",
-                "hover:bg-gray-50 cursor-pointer"
+                "flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-gray-100 bg-white transition-all",
+                "hover:bg-gray-50 active:bg-gray-100 cursor-pointer shadow-sm"
               )}
             >
               <svg width="18" height="18" viewBox="0 0 18 18">
@@ -148,10 +148,10 @@ export default function SignUpPage() {
             </motion.button>
 
             {/* 3. Divider */}
-            <div className="flex items-center gap-3">
-              <hr className="flex-1 border-gray-200" />
+            <div className="flex items-center gap-3 py-1">
+              <hr className="flex-1 border-gray-100" />
               <span className="text-sm text-[#9CA3AF]">or</span>
-              <hr className="flex-1 border-gray-200" />
+              <hr className="flex-1 border-gray-100" />
             </div>
 
             {/* Form */}
@@ -163,8 +163,8 @@ export default function SignUpPage() {
                   placeholder="Full name"
                   className={cn(
                     "h-12 w-full rounded-xl border border-gray-200 px-4 text-sm transition-all outline-none",
-                    "focus:border-[#7B61FF] focus:ring-1 focus:ring-[#7B61FF]/20",
-                    errors.name && "border-red-500 focus:border-red-500 focus:ring-red-500/20"
+                    "focus:border-[#7B61FF] focus:ring-2 focus:ring-[#7B61FF]/10",
+                    errors.name && "border-red-500 focus:border-red-500 focus:ring-red-500/10"
                   )}
                 />
                 {errors.name && (
@@ -179,8 +179,8 @@ export default function SignUpPage() {
                   placeholder="Email address"
                   className={cn(
                     "h-12 w-full rounded-xl border border-gray-200 px-4 text-sm transition-all outline-none",
-                    "focus:border-[#7B61FF] focus:ring-1 focus:ring-[#7B61FF]/20",
-                    errors.email && "border-red-500 focus:border-red-500 focus:ring-red-500/20"
+                    "focus:border-[#7B61FF] focus:ring-2 focus:ring-[#7B61FF]/10",
+                    errors.email && "border-red-500 focus:border-red-500 focus:ring-red-500/10"
                   )}
                 />
                 {errors.email && (
@@ -195,8 +195,8 @@ export default function SignUpPage() {
                   placeholder="Password"
                   className={cn(
                     "h-12 w-full rounded-xl border border-gray-200 px-4 text-sm transition-all outline-none",
-                    "focus:border-[#7B61FF] focus:ring-1 focus:ring-[#7B61FF]/20",
-                    errors.password && "border-red-500 focus:border-red-500 focus:ring-red-500/20"
+                    "focus:border-[#7B61FF] focus:ring-2 focus:ring-[#7B61FF]/10",
+                    errors.password && "border-red-500 focus:border-red-500 focus:ring-red-500/10"
                   )}
                 />
                 {errors.password && (

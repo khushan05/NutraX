@@ -36,11 +36,17 @@ export default function AnalysisPage() {
   
   const { 
     stackItems, 
-    latestAnalysis: result, 
+    latestAnalysis: analysis, 
     isAnalyzing, 
     isLoadingStack: isLoading,
-    loadStackAndAnalysis 
+    loadStackAndAnalysis,
+    historyCount
   } = useAppStore()
+
+  // Derived state for current stack context
+  const isStackEmpty = stackItems.length === 0
+  const result = isStackEmpty ? null : analysis
+  const hasPreviousHistory = historyCount > 0
 
   const [selectedConflict, setSelectedConflict] = useState<ConflictResult | null>(null)
   const [activePairSheet, setActivePairSheet] = useState<'good' | 'watch' | 'conflict' | null>(null)
@@ -106,9 +112,27 @@ export default function AnalysisPage() {
                 </div>
                 
                 <h2 className="text-xl font-bold text-[#0F1117] mb-3">Your analysis is waiting</h2>
-                <p className="text-sm text-[#6B7280] leading-relaxed mb-8 px-2 max-w-[280px]">
+                <p className="text-sm text-[#6B7280] leading-relaxed mb-4 px-2 max-w-[280px]">
                   NutraX generates a complete stack analysis including safety, synergy, balance, and interaction insights.
                 </p>
+
+                {hasPreviousHistory && isStackEmpty && (
+                  <motion.div 
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    className="bg-[#F8F7FF] px-5 py-3 rounded-2xl mb-8 border border-[#7B61FF]/10 shadow-sm"
+                  >
+                    <div className="flex items-center gap-2 mb-1 justify-center">
+                      <Clock size={12} className="text-[#7B61FF]" />
+                      <p className="text-[11px] font-bold text-[#7B61FF] uppercase tracking-wider">
+                        Returning User
+                      </p>
+                    </div>
+                    <p className="text-[12px] text-[#6B7280] font-medium">
+                      Previous reports are still available in History.
+                    </p>
+                  </motion.div>
+                )}
 
                 <div className="w-full grid grid-cols-3 gap-3 mb-6 opacity-40 grayscale-[0.5] scale-[0.95] origin-top pointer-events-none">
                   {[
@@ -414,16 +438,19 @@ export default function AnalysisPage() {
                 className="fixed inset-0 bg-black/40 z-[60]"
               />
               <motion.div
-                initial={{ y: '100%' }}
-                animate={{ y: 0 }}
-                exit={{ y: '100%' }}
-                transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+                initial={{ y: '100%', opacity: 0.9 }}
+                animate={{ y: 0, opacity: 1 }}
+                exit={{ y: '100%', opacity: 0.9 }}
+                transition={{ type: 'spring', damping: 30, stiffness: 350, mass: 0.8 }}
                 className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white rounded-t-[32px] z-[70] flex flex-col max-h-[85vh] overflow-hidden"
-                style={{ overscrollBehaviorY: 'contain' }}
+                style={{ 
+                  willChange: "transform, opacity", 
+                  overscrollBehaviorY: 'contain',
+                  transform: "translateZ(0)"
+                }}
               >
               {/* FIXED HEADER */}
-              <div className="pt-4 pb-2 flex-shrink-0 relative">
-                <div className="w-10 h-1 bg-gray-200 rounded-full mx-auto mb-5"/>
+              <div className="pt-6 pb-2 flex-shrink-0 relative">
                 <button 
                   onClick={() => setActivePairSheet(null)}
                   className="absolute top-4 right-6 w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 active:scale-90 transition-transform"

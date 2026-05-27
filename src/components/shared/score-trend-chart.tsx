@@ -27,17 +27,12 @@ ChartJS.register(
 
 interface ScoreTrendChartProps {
   data: { date: string; score: number }[]
+  range?: '7d' | '30d'
 }
 
-export function ScoreTrendChart({ data }: ScoreTrendChartProps) {
+export function ScoreTrendChart({ data, range = '30d' }: ScoreTrendChartProps) {
   // 1. Grouping logic
-  const isSingleDay = data.every((d, _, arr) => 
-    new Date(d.date).toDateString() === new Date(arr[0].date).toDateString()
-  )
-
-  const processedData = isSingleDay 
-    ? [...data].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
-    : Object.values(data.reduce((acc, d) => {
+  const processedData = Object.values(data.reduce((acc, d) => {
         const dateKey = new Date(d.date).toDateString()
         if (!acc[dateKey] || new Date(d.date) > new Date(acc[dateKey].date)) {
             acc[dateKey] = d
@@ -50,8 +45,8 @@ export function ScoreTrendChart({ data }: ScoreTrendChartProps) {
   // 2. Dynamic Label Logic
   const labels = processedData.map(d => {
     const date = new Date(d.date)
-    return isSingleDay 
-      ? date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+    return range === '7d'
+      ? date.toLocaleDateString('en-US', { weekday: 'short' })
       : date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
   })
 
@@ -116,7 +111,7 @@ export function ScoreTrendChart({ data }: ScoreTrendChartProps) {
             color: "#9CA3AF",
             maxRotation: 0,
             autoSkip: true,
-            maxTicksLimit: isSingleDay ? 4 : (processedData.length > 15 ? 4 : 7) 
+            maxTicksLimit: 7
         },
       },
       y: {

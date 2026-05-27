@@ -20,7 +20,7 @@ export default function WelcomePage() {
           {/* 1. Logo */}
           <div className="flex flex-col items-center relative top-10">
             <Image
-              src="/assets/logo.svg"
+              src="/assets/logo.png"
               width={300}
               height={300}
               alt="NutraX"

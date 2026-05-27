@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils"
 import ConflictSheet from "@/components/shared/conflict-sheet"
 import { Toast, ToastType } from "@/components/shared/toast"
 import { useAppStore } from "@/stores/app-store"
+import { useScrollLock } from "@/hooks/use-scroll-lock"
 import { SkeletonCard, SkeletonText } from "@/components/ui/skeleton"
 import { ErrorState } from "@/components/shared/error-state"
 
@@ -41,18 +42,25 @@ export default function InsightsPage() {
   
   const { 
     stackItems, 
-    latestAnalysis: analysis, 
+    latestAnalysis: analysisData, 
     isAnalyzing, 
     isLoadingStack: isLoading,
-    loadStackAndAnalysis 
+    loadStackAndAnalysis,
+    historyCount
   } = useAppStore()
 
+  // Derived state to ensure insights are CURRENT
+  const isStackAnalyzable = stackItems.length >= 2
+  const isStackEmpty = stackItems.length === 0
+  const analysis = isStackAnalyzable ? analysisData : null
+  const stackCount = stackItems.length
+  const hasPreviousHistory = historyCount > 0
+
   const [selectedConflict, setSelectedConflict] = useState<any>(null)
+  useScrollLock(!!selectedConflict)
   const [toast, setToast] = useState<{title: string, subtitle?: string, type: ToastType} | null>(null)
   const [activeFilter, setActiveFilter] = useState('All')
   const [error, setError] = useState(false)
-
-  const stackCount = stackItems.length
 
   useEffect(() => {
     loadStackAndAnalysis().catch(() => setError(true))
@@ -109,14 +117,14 @@ export default function InsightsPage() {
         </header>
 
         {stackCount >= 2 && conflicts.length > 0 && (
-          <div className="flex gap-2 px-5 mb-6 overflow-x-auto no-scrollbar scroll-smooth">
+          <div className="flex gap-2 px-5 mb-6 overflow-x-auto scrollbar-hide scroll-smooth flex-nowrap">
             {['All', 'Synergy', 'Minor', 'Moderate', 'Major'].map((filter) => (
               <motion.button
                 key={filter}
                 whileTap={{ scale: 0.95 }}
                 onClick={() => setActiveFilter(filter)}
                 className={cn(
-                  "px-5 py-2.5 rounded-full text-xs font-bold transition-all whitespace-nowrap overflow-hidden",
+                  "px-5 py-2.5 rounded-full text-xs font-bold transition-all whitespace-nowrap flex-shrink-0 flex items-center justify-center min-w-fit",
                   activeFilter === filter 
                     ? "bg-[#7B61FF] text-white shadow-md shadow-purple-100" 
                     : "bg-white text-[#9CA3AF] border border-gray-100"
@@ -148,9 +156,27 @@ export default function InsightsPage() {
               </div>
               
               <h2 className="text-xl font-bold text-[#0F1117] mb-3">Insights are waiting</h2>
-              <p className="text-sm text-[#6B7280] leading-relaxed mb-10 px-2">
+              <p className="text-sm text-[#6B7280] leading-relaxed mb-6 px-2">
                 NutraX analyzes supplement interactions, synergy, and timing recommendations automatically.
               </p>
+
+              {hasPreviousHistory && isStackEmpty && (
+                <motion.div 
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  className="bg-[#F8F7FF] px-5 py-3 rounded-2xl mb-8 border border-[#7B61FF]/10 shadow-sm"
+                >
+                  <div className="flex items-center gap-2 mb-1 justify-center">
+                    <Clock size={12} className="text-[#7B61FF]" />
+                    <p className="text-[11px] font-bold text-[#7B61FF] uppercase tracking-wider">
+                      Returning User
+                    </p>
+                  </div>
+                  <p className="text-[12px] text-[#6B7280] font-medium">
+                    Previous reports are still available in History.
+                  </p>
+                </motion.div>
+              )}
 
               {/* INTERACTION PREVIEW SECTION */}
               <div className="w-full space-y-3 mb-10 opacity-40 grayscale-[0.5] scale-[0.95] origin-top pointer-events-none">

@@ -6,31 +6,31 @@ import { useRouter } from "next/navigation"
 import { User } from "@supabase/supabase-js"
 import { ChevronLeft, Loader2, Check } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
-import { cn } from "@/lib/utils"
+import { ChevronLeft, Loader2, Check, Zap, Shield, Moon, Dumbbell, Brain, Heart, Droplets, Activity, HeartPulse, Stethoscope, Dna, CalendarDays, RefreshCw, Hourglass } from "lucide-react"
 
 const GOALS = [
-  { id: "energy", label: "⚡ Energy" },
-  { id: "immunity", label: "🛡️ Immunity" },
-  { id: "sleep", label: "😴 Sleep" },
-  { id: "fitness", label: "💪 Fitness" },
-  { id: "focus", label: "🧠 Focus" },
-  { id: "general", label: "❤️ General" },
+  { id: "energy", label: "Energy", icon: Zap },
+  { id: "immunity", label: "Immunity", icon: Shield },
+  { id: "sleep", label: "Sleep", icon: Moon },
+  { id: "fitness", label: "Fitness", icon: Dumbbell },
+  { id: "focus", label: "Focus", icon: Brain },
+  { id: "general", label: "General", icon: Heart },
 ]
 
 const CONDITIONS = [
-  { id: "diabetes", label: "🩸 Diabetes" },
-  { id: "heart", label: "❤️ Heart Disease" },
-  { id: "hypertension", label: "🫀 Hypertension" },
-  { id: "kidney", label: "🫘 Kidney Disease" },
-  { id: "thyroid", label: "🦋 Thyroid" },
-  { id: "none", label: "✅ None of these" },
+  { id: "diabetes", label: "Diabetes", icon: Droplets },
+  { id: "heart", label: "Heart Disease", icon: Heart },
+  { id: "hypertension", label: "Hypertension", icon: Activity },
+  { id: "kidney", label: "Kidney Disease", icon: Stethoscope },
+  { id: "thyroid", label: "Thyroid", icon: Dna },
+  { id: "none", label: "None of these", icon: Check },
 ]
 
 const FREQUENCIES = [
-  { id: "daily", title: "📅 Daily", sub: "Every single day" },
-  { id: "often", title: "🔄 Often", sub: "4-6 times a week" },
-  { id: "sometimes", title: "⏳ Sometimes", sub: "2-3 times a week" },
-  { id: "rarely", title: "🌙 Rarely", sub: "Once a week or less" },
+  { id: "daily", title: "Daily", sub: "Every single day", icon: CalendarDays },
+  { id: "often", title: "Often", sub: "4-6 times a week", icon: RefreshCw },
+  { id: "sometimes", title: "Sometimes", sub: "2-3 times a week", icon: Hourglass },
+  { id: "rarely", title: "Rarely", sub: "Once a week or less", icon: Moon },
 ]
 
 export default function ProfileSetupPage() {
@@ -209,13 +209,14 @@ export default function ProfileSetupPage() {
                       animate={{ opacity: 1, y: 0 }} 
                       transition={{ delay: i * 0.05 }} 
                       onClick={() => toggleGoal(g.id)} 
-                      className={cn("rounded-2xl py-5 border-2 transition-all relative overflow-hidden", selectedGoals.includes(g.id) ? "bg-white border-white text-[#7B61FF] shadow-[0_4px_20px_rgba(0,0,0,0.15)]" : "bg-white/10 border-white/20 text-white hover:bg-white/20")}
+                      className={cn("rounded-2xl py-5 border-2 transition-all relative overflow-hidden flex flex-col items-center gap-2", selectedGoals.includes(g.id) ? "bg-white border-white text-[#7B61FF] shadow-[0_4px_20px_rgba(0,0,0,0.15)]" : "bg-white/10 border-white/20 text-white hover:bg-white/20")}
                       style={{ 
                         WebkitTapHighlightColor: "transparent",
                         WebkitBackfaceVisibility: "hidden",
                         transform: "translateZ(0)"
                       }}
                     >
+                      <g.icon size={20} />
                       <span className="font-semibold text-sm">{g.label}</span>
                       {selectedGoals.includes(g.id) && <div className="absolute top-2 right-2 w-5 h-5 bg-[#7B61FF] text-white rounded-full flex items-center justify-center shadow-md"><Check size={12} /></div>}
                     </motion.button>
@@ -234,13 +235,14 @@ export default function ProfileSetupPage() {
                       animate={{ opacity: 1, y: 0 }} 
                       transition={{ delay: i * 0.05 }} 
                       onClick={() => toggleCondition(c.id)} 
-                      className={cn("rounded-2xl py-5 border-2 transition-all relative overflow-hidden", selectedConditions.includes(c.id) ? "bg-white border-white text-[#7B61FF] shadow-[0_4px_20px_rgba(0,0,0,0.15)]" : "bg-white/10 border-white/20 text-white hover:bg-white/20")}
+                      className={cn("rounded-2xl py-5 border-2 transition-all relative overflow-hidden flex flex-col items-center gap-2", selectedConditions.includes(c.id) ? "bg-white border-white text-[#7B61FF] shadow-[0_4px_20px_rgba(0,0,0,0.15)]" : "bg-white/10 border-white/20 text-white hover:bg-white/20")}
                       style={{ 
                         WebkitTapHighlightColor: "transparent",
                         WebkitBackfaceVisibility: "hidden",
                         transform: "translateZ(0)"
                       }}
                     >
+                      <c.icon size={20} />
                       <span className="font-semibold text-sm">{c.label}</span>
                       {selectedConditions.includes(c.id) && <div className="absolute top-2 right-2 w-5 h-5 bg-[#7B61FF] text-white rounded-full flex items-center justify-center shadow-md"><Check size={12} /></div>}
                     </motion.button>
@@ -266,9 +268,12 @@ export default function ProfileSetupPage() {
                             transform: "translateZ(0)"
                           }}
                         >
-                            <div>
-                                <p className="font-semibold text-sm">{f.title}</p>
-                                <p className={cn("text-[12px] opacity-70 mt-0.5", frequency === f.id ? "text-[#7B61FF]/80" : "text-white/70")}>{f.sub}</p>
+                            <div className="flex items-center gap-3">
+                                <f.icon size={20} className={cn(frequency === f.id ? "text-[#7B61FF]" : "text-white/80")} />
+                                <div>
+                                    <p className="font-semibold text-sm">{f.title}</p>
+                                    <p className={cn("text-[12px] opacity-70 mt-0.5", frequency === f.id ? "text-[#7B61FF]/80" : "text-white/70")}>{f.sub}</p>
+                                </div>
                             </div>
                             <div className={cn("w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors", frequency === f.id ? "bg-[#7B61FF] border-transparent" : "border-white/30")}>
                                 {frequency === f.id && <Check size={10} className="text-white" />}

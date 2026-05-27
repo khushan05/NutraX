@@ -51,19 +51,18 @@ export default function ConflictSheet({ conflict, onClose }: ConflictSheetProps)
           style={{ willChange: "opacity" }}
         />
         <motion.div
-          initial={{ y: '100%' }}
-          animate={{ y: 0 }}
-          exit={{ y: '100%' }}
-          transition={{ type: "spring", damping: 25, stiffness: 300 }}
+          initial={{ y: '100%', opacity: 0.9 }}
+          animate={{ y: 0, opacity: 1 }}
+          exit={{ y: '100%', opacity: 0.9 }}
+          transition={{ type: "spring", damping: 30, stiffness: 350, mass: 0.8 }}
           className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white rounded-t-[32px] z-50 p-6 max-h-[85vh] overflow-y-auto"
           style={{ 
-            willChange: "transform",
+            willChange: "transform, opacity",
             paddingBottom: 'calc(32px + env(safe-area-inset-bottom))',
-            overscrollBehaviorY: 'contain'
+            overscrollBehaviorY: 'contain',
+            transform: "translateZ(0)"
           }}
         >
-          {/* DRAG HANDLE */}
-          <div className="w-10 h-1 bg-gray-200 rounded-full mx-auto mb-5"/>
           <button 
             onClick={onClose}
             className="absolute top-4 right-6 w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 active:scale-90 transition-transform"

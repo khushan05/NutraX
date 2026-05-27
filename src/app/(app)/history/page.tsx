@@ -15,7 +15,8 @@ import {
   ArrowDown,
   Minus,
   X,
-  History
+  History,
+  Check
 } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { ScoreTrendChart } from "@/components/shared/score-trend-chart"
@@ -221,7 +222,7 @@ export default function HistoryPage() {
                 </div>
                 
                 <div className="h-[160px] w-full mt-2">
-                  <ScoreTrendChart data={chartData} />
+                  <ScoreTrendChart data={chartData} range={range} />
                 </div>
               </Card>
             </div>
@@ -295,16 +296,19 @@ export default function HistoryPage() {
                       style={{ willChange: "opacity" }}
                     />
                     <motion.div 
-                      initial={{ y: '100%', opacity: 0 }} 
+                      initial={{ y: '100%', opacity: 0.9 }} 
                       animate={{ y: 0, opacity: 1 }} 
-                      exit={{ y: '100%', opacity: 0 }} 
-                      transition={{ type: "spring", damping: 30, stiffness: 300, mass: 1 }}
+                      exit={{ y: '100%', opacity: 0.9 }} 
+                      transition={{ type: "spring", damping: 30, stiffness: 350, mass: 0.8 }}
                       className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white rounded-t-[40px] z-50 flex flex-col max-h-[85vh] overflow-hidden shadow-2xl"
-                      style={{ willChange: "transform", overscrollBehaviorY: 'contain' }}
+                      style={{ 
+                        willChange: "transform, opacity", 
+                        overscrollBehaviorY: 'contain',
+                        transform: "translateZ(0)"
+                      }}
                     >
                         {/* FIXED HEADER */}
-                        <div className="pt-4 pb-2 flex-shrink-0 bg-white">
-                          <div className="w-12 h-1.5 bg-gray-200 rounded-full mx-auto mb-2"/>
+                        <div className="pt-6 pb-2 flex-shrink-0 bg-white">
                           <div className="flex justify-between items-center px-6">
                               <div>
                                 <h2 className="text-xl font-bold text-[#0F1117]">Analysis Report</h2>
@@ -354,7 +358,9 @@ export default function HistoryPage() {
                               </div>
                             ) : conflicts.length === 0 ? (
                               <div className="bg-green-50 text-green-600 text-xs font-medium rounded-2xl px-5 py-3 flex items-center gap-3">
-                                <span className="w-6 h-6 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0">✅</span> 
+                                <span className="w-6 h-6 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0">
+                                  <Check size={14} className="text-green-600" />
+                                </span> 
                                 Your supplements were working well together.
                               </div>
                             ) : (

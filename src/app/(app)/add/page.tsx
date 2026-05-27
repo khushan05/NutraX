@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import React, { useState, useEffect, useMemo, useCallback, memo } from "react"
 import { useRouter, usePathname } from "next/navigation"
 import Link from "next/link"
 import { motion, AnimatePresence } from "framer-motion"
@@ -21,6 +21,7 @@ import { createClient } from "@/lib/supabase/client"
 import { cn } from "@/lib/utils"
 import { Toast, ToastType } from "@/components/shared/toast"
 import { useAppStore } from "@/stores/app-store"
+import { useScrollLock } from "@/hooks/use-scroll-lock"
 
 const categories = ['All', 'Vitamin', 'Mineral', 'Herb', 'Omega', 'Protein', 'Probiotic', 'Amino']
 
@@ -31,7 +32,8 @@ type Supplement = {
   max_safe_dose_mg: number
 }
 
-const HighlightMatch = ({ text, query }: { text: string, query: string }) => {
+// 1. Memoized HighlightMatch for performance
+const HighlightMatch = memo(({ text, query }: { text: string, query: string }) => {
   if (!query.trim()) return <span>{text}</span>
   const idx = text.toLowerCase().indexOf(query.toLowerCase())
   if (idx === -1) return <span>{text}</span>
@@ -44,7 +46,51 @@ const HighlightMatch = ({ text, query }: { text: string, query: string }) => {
       {text.slice(idx + query.length)}
     </span>
   )
-}
+})
+HighlightMatch.displayName = 'HighlightMatch'
+
+// 2. Memoized Supplement Item to prevent re-renders while typing
+const SupplementItem = memo(({ 
+  s, 
+  query, 
+  isAdded, 
+  onClick 
+}: { 
+  s: Supplement, 
+  query: string, 
+  isAdded: boolean, 
+  onClick: (s: Supplement) => void 
+}) => {
+  return (
+    <motion.div
+      layout
+      initial={{ opacity: 0, scale: 0.98 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.98 }}
+      transition={{ duration: 0.15 }}
+      whileTap={{ scale: 0.98 }}
+      onClick={() => onClick(s)}
+      className="bg-white rounded-2xl p-4 flex items-center gap-3 shadow-sm cursor-pointer active:bg-gray-50 transition-colors overflow-hidden"
+      style={{ 
+        WebkitTapHighlightColor: "transparent",
+        WebkitBackfaceVisibility: "hidden",
+        transform: "translateZ(0)"
+      }}
+    >
+      <div className="w-11 h-11 bg-[#EDE9FF] rounded-xl flex items-center justify-center flex-shrink-0">
+        <Pill className="text-[#7B61FF]" size={20} />
+      </div>
+      <div className="flex-1">
+        <p className="font-medium text-sm text-[#0F1117]">
+          <HighlightMatch text={s.name} query={query} />
+        </p>
+        <p className="text-xs text-[#9CA3AF] mt-0.5">{s.category ? (s.category.charAt(0).toUpperCase() + s.category.slice(1)) : 'General'} · {s.max_safe_dose_mg ?? 0}mg</p>
+      </div>
+      {isAdded ? <span className="text-[10px] px-2 py-1 bg-green-100 text-green-600 rounded-full font-medium">Added ✓</span> : <ChevronRight className="text-[#D1D5DB]" size={16} />}
+    </motion.div>
+  )
+})
+SupplementItem.displayName = 'SupplementItem'
 
 export default function AddPage() {
   const router = useRouter()
@@ -58,9 +104,34 @@ export default function AddPage() {
   } = useAppStore()
 
   const [supplements, setSupplements] = useState<Supplement[]>([])
-  const [filtered, setFiltered] = useState<Supplement[]>([])
   const [activeCategory, setActiveCategory] = useState('All')
   const [searchQuery, setSearchQuery] = useState('')
+  const [debouncedQuery, setDebouncedQuery] = useState('')
+
+  // 1. Debounce search query to decouple typing from filtering
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedQuery(searchQuery), 150)
+    return () => clearTimeout(timer)
+  }, [searchQuery])
+
+  // 2. Memoize filtered list to prevent expensive recalculations on every render
+  const filtered = useMemo(() => {
+    let results = supplements
+
+    if (!debouncedQuery.trim()) {
+      if (activeCategory !== 'All') {
+        results = results.filter(s => s.category.toLowerCase() === activeCategory.toLowerCase())
+      }
+    } else {
+      const q = debouncedQuery.toLowerCase()
+      const startMatches = results.filter(s => s.name.toLowerCase().startsWith(q))
+      const containsMatches = results.filter(s => !s.name.toLowerCase().startsWith(q) && s.name.toLowerCase().includes(q))
+      results = [...startMatches, ...containsMatches]
+    }
+
+    return results
+  }, [supplements, activeCategory, debouncedQuery])
+
   const [isLoading, setIsLoading] = useState(true)
   const [mounted, setMounted] = useState(false)
   const [selectedSupp, setSelectedSupp] = useState<Supplement | null>(null)
@@ -74,12 +145,12 @@ export default function AddPage() {
   useScrollLock(sheetOpen || requestSheet)
   const [isRequesting, setIsRequesting] = useState(false)
 
-  const stackIds = stackItems.map(i => i.supplement_id)
+  const stackIds = useMemo(() => stackItems.map(i => i.supplement_id), [stackItems])
 
-  const showToast = (title: string, subtitle?: string, type: ToastType = 'success') => {
+  const showToast = useCallback((title: string, subtitle?: string, type: ToastType = 'success') => {
     setToast({ title, subtitle, type })
     setTimeout(() => setToast(null), 3000)
-  }
+  }, [])
 
   useEffect(() => {
     setMounted(true)
@@ -96,7 +167,6 @@ export default function AddPage() {
         .order('name')
 
       setSupplements(supps || [])
-      setFiltered(supps || [])
 
       const { data: stack } = await supabase
         .from('user_stacks')
@@ -113,27 +183,6 @@ export default function AddPage() {
     }
     if (mounted) load()
   }, [router, supabase, mounted])
-
-  const filterSupplements = (query: string, category: string) => {
-    let results = supplements
-
-    if (category !== 'All') {
-      results = results.filter(s => s.category.toLowerCase() === category.toLowerCase())
-    }
-
-    if (query.trim()) {
-      const q = query.toLowerCase()
-      const startMatches = results.filter(s => s.name.toLowerCase().startsWith(q))
-      const containsMatches = results.filter(s => !s.name.toLowerCase().startsWith(q) && s.name.toLowerCase().includes(q))
-      results = [...startMatches, ...containsMatches]
-    }
-
-    setFiltered(results)
-  }
-
-  useEffect(() => {
-    filterSupplements(searchQuery, activeCategory)
-  }, [searchQuery, activeCategory, supplements])
 
   const handleAdd = async () => {
     if (!selectedSupp || !stackId || !dosage) return
@@ -171,6 +220,12 @@ export default function AddPage() {
       showToast("Action failed", `Could not add ${addedSupplement.name}`, "error")
     }
   }
+
+  const handleItemClick = useCallback((s: Supplement) => {
+    setSelectedSupp(s)
+    setDosage((s.max_safe_dose_mg ?? 0).toString())
+    setSheetOpen(true)
+  }, [])
 
   return (
     <div className="h-[100dvh] w-full bg-[#F8F7FF] flex justify-center font-sans overflow-hidden">
@@ -211,12 +266,12 @@ export default function AddPage() {
           )}
         </div>
 
-        <div className="flex gap-2 px-5 mb-4 overflow-x-auto scrollbar-hide pb-1 flex-shrink-0">
+        <div className="flex gap-2 px-5 mb-4 overflow-x-auto scrollbar-hide pb-1 flex-shrink-0 flex-nowrap">
           {categories.map(cat => (
             <button
               key={cat}
               onClick={() => setActiveCategory(cat)}
-              className={cn("px-4 py-2 rounded-full text-sm font-medium flex-shrink-0 cursor-pointer transition-colors overflow-hidden", activeCategory === cat ? 'bg-[#7B61FF] text-white' : 'bg-white text-[#6B7280] border border-gray-100')}
+              className={cn("px-4 py-2 rounded-full text-sm font-medium flex-shrink-0 cursor-pointer transition-colors min-w-fit flex items-center justify-center", activeCategory === cat ? 'bg-[#7B61FF] text-white' : 'bg-white text-[#6B7280] border border-gray-100')}
               style={{ 
                 WebkitTapHighlightColor: "transparent",
               }}
@@ -247,42 +302,19 @@ export default function AddPage() {
               </motion.button>
             </div>
           ) : (
-            <motion.div layout className="flex flex-col gap-2">
-              <AnimatePresence mode="popLayout">
-                {filtered.map(s => {
-                  const isAdded = stackIds.includes(s.id)
-                  return (
-                    <motion.div
-                      layout
-                      initial={{ opacity: 0, scale: 0.98 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.98 }}
-                      transition={{ duration: 0.2 }}
-                      whileTap={{ scale: 0.98 }}
-                      key={s.id} 
-                      onClick={() => { setSelectedSupp(s); setDosage((s.max_safe_dose_mg ?? 0).toString()); setSheetOpen(true) }} 
-                      className="bg-white rounded-2xl p-4 flex items-center gap-3 shadow-sm cursor-pointer active:bg-gray-50 transition-colors overflow-hidden"
-                      style={{ 
-                        WebkitTapHighlightColor: "transparent",
-                        WebkitBackfaceVisibility: "hidden",
-                        transform: "translateZ(0)"
-                      }}
-                    >
-                      <div className="w-11 h-11 bg-[#EDE9FF] rounded-xl flex items-center justify-center flex-shrink-0">
-                        <Pill className="text-[#7B61FF]" size={20} />
-                      </div>
-                      <div className="flex-1">
-                        <p className="font-medium text-sm text-[#0F1117]">
-                          <HighlightMatch text={s.name} query={searchQuery} />
-                        </p>
-                        <p className="text-xs text-[#9CA3AF] mt-0.5">{s.category ? (s.category.charAt(0).toUpperCase() + s.category.slice(1)) : 'General'} · {s.max_safe_dose_mg ?? 0}mg</p>
-                      </div>
-                      {isAdded ? <span className="text-[10px] px-2 py-1 bg-green-100 text-green-600 rounded-full font-medium">Added ✓</span> : <ChevronRight className="text-[#D1D5DB]" size={16} />}
-                    </motion.div>
-                  )
-                })}
+            <div className="flex flex-col gap-2">
+              <AnimatePresence mode="popLayout" initial={false}>
+                {filtered.map(s => (
+                  <SupplementItem 
+                    key={s.id}
+                    s={s}
+                    query={debouncedQuery}
+                    isAdded={stackIds.includes(s.id)}
+                    onClick={handleItemClick}
+                  />
+                ))}
               </AnimatePresence>
-            </motion.div>
+            </div>
           )}
           
           {!isLoading && filtered.length > 0 && (
@@ -363,25 +395,27 @@ export default function AddPage() {
               style={{ willChange: "opacity" }}
             />
             <motion.div 
-              initial={{ y: '100%' }} 
-              animate={{ y: 0 }} 
-              exit={{ y: '100%' }} 
-              transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+              initial={{ y: '100%', opacity: 0.9 }} 
+              animate={{ y: 0, opacity: 1 }} 
+              exit={{ y: '100%', opacity: 0.9 }} 
+              transition={{ type: 'spring', damping: 30, stiffness: 350, mass: 0.8 }}
               className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white z-[70] rounded-t-[32px] px-6 pt-4"
               style={{ 
-                willChange: "transform",
+                willChange: "transform, opacity",
                 paddingBottom: 'calc(32px + env(safe-area-inset-bottom))',
-                overscrollBehaviorY: 'contain'
+                overscrollBehaviorY: 'contain',
+                transform: "translateZ(0)"
               }}
             >
-              <div className="w-10 h-1 bg-gray-200 rounded-full mx-auto mb-5"/>
-              <button 
-                onClick={() => setSheetOpen(false)}
-                className="absolute top-4 right-6 w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 active:scale-90 transition-transform"
-              >
-                <X size={18} />
-              </button>
-              <p className="font-bold text-xl text-[#0F1117]">{selectedSupp.name}</p>
+              <div className="pt-2 flex-shrink-0 relative">
+                <button 
+                  onClick={() => setSheetOpen(false)}
+                  className="absolute -top-1 right-0 w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 active:scale-90 transition-transform"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+              <p className="font-bold text-xl text-[#0F1117] mt-4">{selectedSupp.name}</p>
               <p className="text-sm text-[#9CA3AF] mb-5">{selectedSupp.category.charAt(0).toUpperCase() + selectedSupp.category.slice(1)}</p>
               
               <label className="text-sm font-bold text-[#0F1117] mb-2 mt-5 block">Dosage (mg)</label>
@@ -433,18 +467,18 @@ export default function AddPage() {
               style={{ willChange: "opacity" }}
             />
             <motion.div 
-              initial={{ y: '100%' }} 
-              animate={{ y: 0 }} 
-              exit={{ y: '100%' }} 
-              transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-              className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white rounded-t-[32px] z-[70] p-6"
+              initial={{ y: '100%', opacity: 0.9 }} 
+              animate={{ y: 0, opacity: 1 }} 
+              exit={{ y: '100%', opacity: 0.9 }} 
+              transition={{ type: 'spring', damping: 30, stiffness: 350, mass: 0.8 }}
+              className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white rounded-t-[32px] z-[70] p-6 pt-10"
               style={{ 
-                willChange: "transform",
+                willChange: "transform, opacity",
                 paddingBottom: 'calc(32px + env(safe-area-inset-bottom))',
-                overscrollBehaviorY: 'contain'
+                overscrollBehaviorY: 'contain',
+                transform: "translateZ(0)"
               }}
             >
-              <div className="w-10 h-1 bg-gray-200 rounded-full mx-auto mb-5"/>
               <button 
                 onClick={() => setRequestSheet(false)}
                 className="absolute top-4 right-6 w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 active:scale-90 transition-transform"

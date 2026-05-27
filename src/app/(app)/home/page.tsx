@@ -85,8 +85,21 @@ export default function HomePage() {
     isLoadingStack: isLoading,
     loadStackAndAnalysis,
     refreshEntireStackAnalysis,
-    setStackItems
+    setStackItems,
+    historyCount
   } = useAppStore()
+
+  // Derived state to ensure we only show analysis data relevant to CURRENT stack
+  const isStackAnalyzable = stackItems.length >= 2
+  const isStackEmpty = stackItems.length === 0
+  const hasPreviousHistory = historyCount > 0
+  const score = isStackAnalyzable ? (analysis?.overall_score ?? null) : null
+  const conflicts = isStackAnalyzable ? ((analysis?.conflicts || []) as unknown as Conflict[]) : []
+  
+  // Specific Health Metrics derived from current stack context
+  const safetyScore = isStackAnalyzable ? analysis?.safety_score : null
+  const synergyScore = isStackAnalyzable ? analysis?.synergy_score : null
+  const balanceScore = isStackAnalyzable ? analysis?.balance_score : null
 
   const [userName, setUserName] = useState('')
   const [userInitial, setUserInitial] = useState('U')
@@ -97,9 +110,6 @@ export default function HomePage() {
   const [isRemoving, setIsRemoving] = useState(false)
   const [toast, setToast] = useState<{title: string, subtitle?: string, type: ToastType} | null>(null)
   const [error, setError] = useState(false)
-
-  const score = analysis?.overall_score ?? null
-  const conflicts = (analysis?.conflicts || []) as unknown as Conflict[]
 
   const showToast = (title: string, subtitle?: string, type: ToastType = 'success') => {
     setToast({ title, subtitle, type })
@@ -203,9 +213,9 @@ export default function HomePage() {
           <div>
             <h1 className="text-[#0F1117] text-2xl font-bold">{getGreeting()}, {userName.split(' ')[0]}</h1>
             <p className="text-[#6B7280] text-sm mt-0.5">
-              {score === null ? 'Analyze your stack to see insights.' :
-               score >= 80 ? 'Your stack looks balanced today.' :
-               score >= 60 ? 'A few interactions need attention.' :
+              {!isStackAnalyzable ? 'Analyze your stack to see insights.' :
+               score !== null && score >= 80 ? 'Your stack looks balanced today.' :
+               score !== null && score >= 60 ? 'A few interactions need attention.' :
                'Your stack needs a quick review.'}
             </p>
           </div>
@@ -306,11 +316,16 @@ export default function HomePage() {
         <section className="mb-4">
           <div className="px-5 flex justify-between items-center mb-2.5">
             <h2 className="text-[#0F1117] font-bold text-base">Health Metrics</h2>
+            {!isStackAnalyzable && !isLoading && (
+              <span className="text-[10px] font-bold text-[#9CA3AF] uppercase tracking-wider bg-gray-100/50 px-2 py-0.5 rounded-md">
+                No active analysis
+              </span>
+            )}
           </div>
           <div className="flex gap-3 px-5 pb-1">
-            {[ { icon: ShieldCheck, val: analysis?.safety_score, lbl: 'Safety', color: '#EDE9FF', iconColor: '#7B61FF' },   
-               { icon: Zap, val: analysis?.synergy_score, lbl: 'Synergy', color: '#DCFCE7', iconColor: '#16A34A' },
-               { icon: BarChart3, val: analysis?.balance_score, lbl: 'Balance', color: '#FEF3C7', iconColor: '#92400E' }    
+            {[ { icon: ShieldCheck, val: safetyScore, lbl: 'Safety', color: '#EDE9FF', iconColor: '#7B61FF' },   
+               { icon: Zap, val: synergyScore, lbl: 'Synergy', color: '#DCFCE7', iconColor: '#16A34A' },
+               { icon: BarChart3, val: balanceScore, lbl: 'Balance', color: '#FEF3C7', iconColor: '#92400E' }    
             ].map((m, i) => (
               <Card key={i} className="flex-1 p-3.5 rounded-[24px] shadow-sm border-none bg-white">
                 {isLoading ? <div className="h-24 bg-gray-100 animate-pulse rounded-2xl" /> : (
@@ -321,8 +336,8 @@ export default function HomePage() {
                     >
                       <m.icon style={{ color: m.iconColor }} size={16} className="flex-shrink-0" />
                     </div>
-                    <p className={cn("font-bold text-[#0F1117] transition-all duration-500", isAnalyzing && "opacity-40 blur-[1px]", m.val === undefined ? "text-[11px] opacity-40 mt-1" : "text-xl")}> 
-                      {m.val ?? 'Not Analyzed'}
+                    <p className={cn("font-bold text-xl transition-all duration-500", isAnalyzing && "opacity-40 blur-[1px]", m.val === null ? "text-[#0F1117]/10" : "text-[#0F1117]")}> 
+                      {m.val ?? '0'}
                     </p>
                     <p className="text-[11px] text-[#9CA3AF] font-medium mt-0.5">{m.lbl}</p>
                   </>
@@ -330,6 +345,11 @@ export default function HomePage() {
               </Card>
             ))}
           </div>
+          {!isStackAnalyzable && !isLoading && stackItems.length > 0 && (
+            <p className="px-5 text-[10px] text-[#9CA3AF] mt-2 italic">
+              Add at least 2 supplements to see interaction analysis.
+            </p>
+          )}
         </section>
 
         <section className="mb-5 px-5 flex-1">
@@ -404,13 +424,17 @@ export default function HomePage() {
                 />
 
                 <motion.div
-                  initial={{ y: '100%' }}
-                  animate={{ y: 0 }}
-                  exit={{ y: '100%' }}
-                  transition={{ type: "spring", damping: 25, stiffness: 300 }}
+                  initial={{ y: '100%', opacity: 0.9 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  exit={{ y: '100%', opacity: 0.9 }}
+                  transition={{ type: "spring", damping: 30, stiffness: 350, mass: 0.8 }}
                   onClick={(e) => e.stopPropagation()}
                   className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white rounded-t-[32px] z-50 flex flex-col max-h-[85vh] overflow-hidden"
-                  style={{ willChange: "transform", overscrollBehaviorY: "contain" }}
+                  style={{ 
+                    willChange: "transform, opacity", 
+                    overscrollBehaviorY: "contain",
+                    transform: "translateZ(0)"
+                  }}
                 >
                   {/* Subtle Top Accent Glow */}
                   {(() => {
@@ -423,8 +447,7 @@ export default function HomePage() {
                   })()}
 
                   {/* FIXED HEADER */}
-                  <div className="pt-4 pb-2 flex-shrink-0 relative z-10">
-                    <div className="w-10 h-1 bg-gray-200 rounded-full mx-auto mb-5"/>
+                  <div className="pt-6 pb-2 flex-shrink-0 relative z-10">
                     <button 
                       onClick={() => setSheetOpen(false)}
                       className="absolute top-4 right-6 w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 active:scale-90 transition-transform"
@@ -524,18 +547,19 @@ export default function HomePage() {
                         showToast("Removing...", "Updating your stack analysis", "info")
 
                         try {
-                          const { error } = await supabase
+                          const { error: deleteError } = await supabase
                             .from('stack_items')
                             .delete()
                             .eq('id', itemToRemove.id)
 
-                          if (error) throw error
+                          if (deleteError) throw deleteError
 
-                          // 2. Global background analysis
-                          if (stackItems.length > 1) {
-                            refreshEntireStackAnalysis()
+                          // 2. Global background analysis or cleanup
+                          const currentItems = useAppStore.getState().stackItems
+                          if (currentItems.length >= 2) {
+                            await refreshEntireStackAnalysis()
                           } else {
-                            // Clear analysis if last item removed
+                            // Clear analysis if not enough items for interaction
                             useAppStore.setState({ latestAnalysis: null })
                           }
 

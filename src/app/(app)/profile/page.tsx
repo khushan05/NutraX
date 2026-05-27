@@ -57,8 +57,7 @@ const Sheet = ({ title, children, onClose, footer }: SheetProps) => (
           className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white rounded-t-[32px] z-50 flex flex-col max-h-[92vh] overflow-hidden shadow-2xl"
           style={{ willChange: "transform" }}
       >
-          <div className="pt-4 pb-2 flex-shrink-0">
-            <div className="w-10 h-1 bg-gray-200 rounded-full mx-auto mb-5" />
+          <div className="pt-6 pb-2 flex-shrink-0">
             <div className="flex justify-between items-center px-6 mb-4">
                 <h2 className="text-lg font-bold text-[#0F1117]">{title}</h2>
                 <button onClick={onClose} className="p-1 hover:bg-gray-100 rounded-full transition-colors">
@@ -366,8 +365,7 @@ const WaitlistSheet = ({ email, userId, onJoined, onClose, showToast }: Waitlist
         style={{ willChange: "transform" }}
       >
         {/* Header */}
-        <div className="pt-4 pb-2 flex-shrink-0">
-          <div className="w-10 h-1 bg-gray-200 rounded-full mx-auto mb-5" />
+        <div className="pt-6 pb-2 flex-shrink-0">
           <div className="flex justify-between items-center px-6 mb-4">
             <h2 className="text-lg font-bold text-[#0F1117]">NutraX Pro</h2>
             <button onClick={onClose} className="p-1 hover:bg-gray-100 rounded-full transition-colors">
@@ -485,8 +483,11 @@ export default function ProfilePage() {
       const { count: analysisCount } = await supabase.from('analyses').select('*', { count: 'exact', head: true }).eq('user_id', user.id)
       const { data: latestAnalysis } = await supabase.from('analyses').select('overall_score').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).maybeSingle()
       
+      // Separate CURRENT state from HISTORICAL state
+      const currentScore = suppCount >= 2 ? (latestAnalysis?.overall_score || 0) : 0
+
       setStats({
-        score: latestAnalysis?.overall_score || 0,
+        score: currentScore,
         supplements: suppCount,
         analyses: analysisCount || 0
       })
