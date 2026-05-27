@@ -163,7 +163,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
       return;
     }
 
-    set({ isAnalyzing: true, latestAnalysis: null }); // Clear previous state to ensure fresh results
+    set({ isAnalyzing: true }); // Preserve previous state to ensure UI stability during recalculation
     const supabase = createBrowserClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
