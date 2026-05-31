@@ -89,4 +89,15 @@ NutraX is a premium supplement stack analyzer built with a focus on high-end des
   - Refined the "Create Account" layout with improved vertical balance, wellness-focused subtitles, and softened Google button styling.
 - **UI Responsiveness:**
   - Fixed text clipping and horizontal scrolling for filter/category pills on small Android and narrow mobile screens using `min-w-fit` and `flex-shrink-0`.
-
+- **Empty-State Simplification:** Removed the "Returning User" system to provide a single, premium standard empty-state for all users on Analysis and Insights pages, reducing cognitive load and simplifying state logic.
+- **Onboarding Performance:** Eliminated image "pop-in" lag by implementing background preloading for feature slides and adding explicit `decoding="async"` to critical assets (logo, app-icon, illustrations).
+- **Auth Redirect Stability:** Resolved "local-to-production" redirect leaks by implementing relative URL generation in `auth/callback` and prioritizing `NEXT_PUBLIC_APP_URL` for server-side redirects.
+- **Home Sheet Interaction:** Fixed intermittent sheet closure failures by moving the `AnimatePresence` outside the transformed main container and increasing header z-index to `z-20` to prevent event hijacking.
+- **Insights & Profile Alignment:** Standardized layout centering for desktop viewports across Insights and Profile screens, ensuring the bottom navbar remains centered and aligned with the core dashboard design.
+- **Timing Label Formatting:** Implemented a centralized `formatTiming` utility in `src/lib/utils.ts` to convert raw database timing keys (e.g., `with_food`) into user-friendly display labels (e.g., `With Food`) across all screens.
+- **Micro-Interaction Snappiness:** 
+  - Reduced root transition durations from **0.3s to 0.2s** for faster navigation.
+  - Standardized tap feedback to a consistent **0.98 scale** across all interactive elements.
+  - Added staggered **0.1s entrance sequencing** to dashboard metrics for a more polished feel.
+- **Mobile Responsive Standard:** Applied `w-full` standardized containers and horizontal scroll spacers across all screens to ensure a consistent, non-clipped experience on narrow 360px devices.
+- **Mascot Sizing:** Finalized the Home hero card mascot at **155x180** for optimal visual balance against the main headline on both mobile and desktop.

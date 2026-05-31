@@ -21,7 +21,7 @@ import {
 } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { Card } from "@/components/ui/card"
-import { cn, getVitaImage } from "@/lib/utils"
+import { cn, getVitaImage, formatTiming } from "@/lib/utils"
 import { Toast, ToastType } from "@/components/shared/toast"
 import { useAppStore } from "@/stores/app-store"
 import { useScrollLock } from "@/hooks/use-scroll-lock"
@@ -86,13 +86,11 @@ export default function HomePage() {
     loadStackAndAnalysis,
     refreshEntireStackAnalysis,
     setStackItems,
-    historyCount
+    removeStackItem,
   } = useAppStore()
 
   // Derived state to ensure we only show analysis data relevant to CURRENT stack
   const isStackAnalyzable = stackItems.length >= 2
-  const isStackEmpty = stackItems.length === 0
-  const hasPreviousHistory = historyCount > 0
   const score = isStackAnalyzable ? (analysis?.overall_score ?? null) : null
   const conflicts = isStackAnalyzable ? ((analysis?.conflicts || []) as unknown as Conflict[]) : []
   
@@ -198,7 +196,7 @@ export default function HomePage() {
       <motion.div 
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3, ease: 'easeOut' }}
+        transition={{ duration: 0.2, ease: 'easeOut' }}
         className="w-full max-w-[430px] flex flex-col min-h-screen pb-safe"
       >
 
@@ -291,11 +289,10 @@ export default function HomePage() {
                     <p className="text-white/70 text-[12px] leading-relaxed max-w-[170px]">Analyze interactions, synergy, and balance in seconds.</p>
                   </div>
 
-                  <div className="absolute -top-3 -right-3 w-[130px] h-[150px] flex items-center justify-center">
+                  <div className="absolute -top-3 -right-8 w-[155px] h-[180px] flex items-center justify-center">
                     <Image
                       src={getVitaImage(null, false)}
-                      width={130}
-                      height={150}
+                      fill
                       className="object-contain drop-shadow-[0_12px_24px_rgba(0,0,0,0.12)]"
                       alt="Vita"
                       priority
@@ -336,9 +333,13 @@ export default function HomePage() {
                { icon: Zap, val: synergyScore, lbl: 'Synergy', color: '#DCFCE7', iconColor: '#16A34A' },
                { icon: BarChart3, val: balanceScore, lbl: 'Balance', color: '#FEF3C7', iconColor: '#92400E' }    
             ].map((m, i) => (
-              <Card key={i} className="flex-1 p-3.5 rounded-[24px] shadow-sm border-none bg-white">
+              <Card key={i} className="flex-1 p-3.5 rounded-[24px] shadow-sm border-none bg-white overflow-hidden">
                 {isLoading ? <div className="h-24 bg-gray-100 animate-pulse rounded-2xl" /> : (
-                  <>
+                  <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: i * 0.1, duration: 0.3 }}
+                  >
                     <div 
                       style={{ backgroundColor: m.color }} 
                       className="w-8 h-8 rounded-xl mb-3 flex items-center justify-center transition-colors duration-500 flex-shrink-0"
@@ -349,7 +350,7 @@ export default function HomePage() {
                       {m.val ?? '0'}
                     </p>
                     <p className="text-[11px] text-[#9CA3AF] font-medium mt-0.5">{m.lbl}</p>
-                  </>
+                  </motion.div>
                 )}
               </Card>
             ))}
@@ -405,7 +406,7 @@ export default function HomePage() {
                     </div>
                     <div className="flex-1">
                       <p className="text-sm font-medium text-[#0F1117]">{item.supplements_master.name}</p>
-                      <p className="text-xs text-[#9CA3AF] mt-0.5">{item.dosage_mg}mg · {item.timing}</p>
+                      <p className="text-xs text-[#9CA3AF] mt-0.5">{item.dosage_mg}mg · {formatTiming(item.timing)}</p>
                     </div>
                     {/* Updated severity badge */}
                     <span className={cn("text-[10px] px-2 py-1 rounded-full font-medium transition-all duration-300", isAnalyzing && "opacity-30 blur-[0.5px]", badge.class)}>
@@ -417,191 +418,6 @@ export default function HomePage() {
             )}
           </div>
         </section>
-
-            {/* SUPPLEMENT DETAIL SHEET */}
-            <AnimatePresence>
-              {sheetOpen && selectedItem && (
-                <>
-                  <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.2, ease: "linear" }}
-                  onClick={() => setSheetOpen(false)}
-                  className="fixed inset-0 bg-black/40 z-40"
-                  style={{ willChange: "opacity" }}
-                />
-
-                <motion.div
-                  initial={{ y: '100%', opacity: 0.9 }}
-                  animate={{ y: 0, opacity: 1 }}
-                  exit={{ y: '100%', opacity: 0.9 }}
-                  transition={{ type: "spring", damping: 30, stiffness: 350, mass: 0.8 }}
-                  onClick={(e) => e.stopPropagation()}
-                  className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white rounded-t-[32px] z-50 flex flex-col max-h-[85vh] overflow-hidden"
-                  style={{ 
-                    willChange: "transform, opacity", 
-                    overscrollBehaviorY: "contain",
-                    transform: "translateZ(0)"
-                  }}
-                >
-                  {/* Subtle Top Accent Glow */}
-                  {(() => {
-                    const name = selectedItem.supplements_master.name
-                    const relevant = conflicts.filter(c => c.supp_a_name === name || c.supp_b_name === name)
-                    const statusColor = relevant.some(c => c.severity === 'major') ? 'rgba(239, 68, 68, 0.08)' :
-                                      relevant.some(c => c.severity === 'moderate' || c.severity === 'minor') ? 'rgba(245, 158, 11, 0.08)' :
-                                      'rgba(34, 197, 94, 0.08)'
-                    return <div className="absolute top-0 left-0 right-0 h-24 rounded-t-[32px] pointer-events-none z-0" style={{ background: `linear-gradient(to bottom, ${statusColor}, transparent)` }} />
-                  })()}
-
-                  {/* FIXED HEADER */}
-                  <div className="pt-6 pb-2 flex-shrink-0 relative z-10">
-                    <button 
-                      onClick={() => setSheetOpen(false)}
-                      className="absolute top-4 right-6 w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 active:scale-90 transition-transform select-none touch-manipulation"
-                      style={{ WebkitTapHighlightColor: "transparent" }}
-                    >
-                      <X size={18} />
-                    </button>
-                  </div>
-
-                  {/* SCROLLABLE CONTENT */}
-                  <div className="flex-1 overflow-y-auto px-6 py-4 pb-10 relative z-10">
-                    <div className="flex items-center gap-4 mb-8">
-                      <div className="w-14 h-14 bg-[#EDE9FF] rounded-2xl flex items-center justify-center">
-                        <Pill className="text-[#7B61FF]" size={28} />
-                      </div>
-                      <div>
-                        <p className="font-bold text-[#0F1117] text-xl">
-                          {selectedItem.supplements_master.name}
-                        </p>
-                        <p className="text-[#9CA3AF] text-sm font-medium capitalize">
-                          {selectedItem.supplements_master.category}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="space-y-1 mb-8">
-                      <div className="flex justify-between items-center py-3.5 border-b border-gray-50">
-                        <span className="text-[#4B5563] text-sm font-medium">Dosage</span>
-                        <span className="font-semibold text-[#0F1117] text-sm">
-                          {selectedItem.dosage_mg}mg
-                        </span>
-                      </div>
-                      <div className="flex justify-between items-center py-3.5 border-b border-gray-50">
-                        <span className="text-[#4B5563] text-sm font-medium">Timing</span>
-                        <span className="font-semibold text-[#0F1117] text-sm">
-                          {selectedItem.timing === 'AM' ? 'Morning' :
-                          selectedItem.timing === 'PM' ? 'Evening' :
-                          selectedItem.timing === 'both' ? 'Morning & Evening' :
-                          'With Food'}
-                        </span>
-                      </div>
-                      <div className="flex justify-between items-center py-3.5 border-b border-gray-50">
-                        <span className="text-[#4B5563] text-sm font-medium">Individual Score</span>
-                        <span className="font-semibold text-[#0F1117] text-sm">
-                          {(() => {
-                            const name = selectedItem.supplements_master.name
-                            const suppConflicts = conflicts.filter(c =>
-                              c.supp_a_name === name ||
-                              c.supp_b_name === name
-                            )
-                            const deduction = suppConflicts.reduce((acc, c) => {
-                              if (c.severity === 'major') return acc + 30
-                              if (c.severity === 'moderate') return acc + 15
-                              return acc + 5
-                            }, 0)
-                            return `${Math.max(0, 100 - deduction)}/100`
-                          })()}
-                        </span>
-                      </div>
-                      <div className="flex justify-between items-center py-3.5 border-b border-gray-50">
-                        <span className="text-[#4B5563] text-sm font-medium">Conflict Status</span>
-                        {(() => {
-                          const name = selectedItem.supplements_master.name
-                          const relevant = conflicts.filter(c =>
-                            c.supp_a_name === name || c.supp_b_name === name
-                          )
-
-                          if (relevant.some(c => c.severity === 'major')) {
-                            return <span className="bg-[#FEE2E2] text-[#EF4444] text-[11px] font-bold px-3 py-1.5 rounded-full">Conflict</span>
-                          }
-                          if (relevant.some(c => c.severity === 'moderate' || c.severity === 'minor')) {
-                            return <span className="bg-[#FEF3C7] text-[#92400E] text-[11px] font-bold px-3 py-1.5 rounded-full">Watch</span>
-                          }
-                          return <span className="bg-[#DCFCE7] text-[#16A34A] text-[11px] font-bold px-3 py-1.5 rounded-full">Good Pair</span>
-                        })()}
-                      </div>
-                    </div>
-
-                    <p className="text-[10px] leading-relaxed text-[#9CA3AF] text-center mb-6 px-4">
-                      AI-generated guidance. Always consult a healthcare
-                      professional before changing your supplement routine.
-                    </p>
-                  </div>
-
-                  {/* STICKY FOOTER */}
-                  <div
-                    className="p-6 pt-0 bg-white flex-shrink-0 relative z-10"
-                    style={{ paddingBottom: 'calc(32px + env(safe-area-inset-bottom))' }}
-                  >
-                    <button
-                      disabled={isAnalyzing}
-                      onClick={async () => {
-                        if (isAnalyzing) return
-                        setIsRemoving(true)
-                        // 1. Optimistic UI update
-                        const itemToRemove = selectedItem
-                        const previousItems = [...stackItems]
-                        setStackItems(stackItems.filter(i => i.id !== itemToRemove.id))
-                        setSheetOpen(false)
-                        showToast("Removing...", "Updating your stack analysis", "info")
-
-                        try {
-                          const { error: deleteError } = await supabase
-                            .from('stack_items')
-                            .delete()
-                            .eq('id', itemToRemove.id)
-
-                          if (deleteError) throw deleteError
-
-                          // 2. Global background analysis or cleanup
-                          const currentItems = useAppStore.getState().stackItems
-                          if (currentItems.length >= 2) {
-                            await refreshEntireStackAnalysis()
-                          } else {
-                            // Clear analysis if not enough items for interaction
-                            useAppStore.setState({ latestAnalysis: null })
-                          }
-
-                        } catch (err) {
-                          // Rollback on failure
-                          setStackItems(previousItems)
-                          showToast("Action failed", `Could not remove ${itemToRemove.supplements_master.name}`, "error")
-                        } finally {
-                          setIsRemoving(false)
-                        }
-                      }}
-                      className={cn(
-                        "w-full h-14 bg-red-50 border border-red-100 text-red-500 rounded-2xl font-bold text-sm flex items-center justify-center select-none touch-manipulation active:scale-[0.98] transition-all",
-                        isAnalyzing && "opacity-70 cursor-default"
-                      )}
-                      style={{ WebkitTapHighlightColor: "transparent" }}
-                    >
-                      {isRemoving ? 'Removing...' : (isAnalyzing ? 'Processing...' : 'Remove from Stack')}
-                    </button>
-                    <button
-                      onClick={() => setSheetOpen(false)}
-                      className="w-full h-12 bg-white text-[#6B7280] font-medium text-sm mt-2 active:scale-[0.98] transition-all"   
-                    >
-                      Close
-                    </button>
-                  </div>
-                </motion.div>
-              </>
-            )}
-          </AnimatePresence>
 
         <nav className="fixed bottom-0 w-full max-w-[430px] bg-white/95 backdrop-blur-sm border-t border-gray-100 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] px-4 py-3 flex justify-around items-center z-50" style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}>
             {[
@@ -644,6 +460,163 @@ export default function HomePage() {
             })}
         </nav>
       </motion.div>
+
+      {/* SUPPLEMENT DETAIL SHEET */}
+      <AnimatePresence>
+        {sheetOpen && selectedItem && (
+          <div className="fixed inset-0 z-[100]">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2, ease: "linear" }}
+              onClick={() => setSheetOpen(false)}
+              className="absolute inset-0 bg-black/40"
+              style={{ willChange: "opacity" }}
+            />
+
+            <motion.div
+              initial={{ y: '100%', opacity: 0.9 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: '100%', opacity: 0.9 }}
+              transition={{ type: "spring", damping: 30, stiffness: 350, mass: 0.8 }}
+              onClick={(e) => e.stopPropagation()}
+              className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white rounded-t-[32px] z-50 flex flex-col max-h-[85vh] overflow-hidden"
+              style={{ 
+                willChange: "transform, opacity", 
+                overscrollBehaviorY: "contain",
+                transform: "translateZ(0)"
+              }}
+            >
+              {/* Subtle Top Accent Glow */}
+              {(() => {
+                const name = selectedItem.supplements_master.name
+                const relevant = conflicts.filter(c => c.supp_a_name === name || c.supp_b_name === name)
+                const statusColor = relevant.some(c => c.severity === 'major') ? 'rgba(239, 68, 68, 0.08)' :
+                                  relevant.some(c => c.severity === 'moderate' || c.severity === 'minor') ? 'rgba(245, 158, 11, 0.08)' :
+                                  'rgba(34, 197, 94, 0.08)'
+                return <div className="absolute top-0 left-0 right-0 h-24 rounded-t-[32px] pointer-events-none z-0" style={{ background: `linear-gradient(to bottom, ${statusColor}, transparent)` }} />
+              })()}
+
+              {/* FIXED HEADER */}
+              <div className="pt-6 pb-2 flex-shrink-0 relative z-20">
+                <button 
+                  onClick={() => setSheetOpen(false)}
+                  className="absolute top-4 right-6 w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 active:scale-90 transition-transform select-none touch-manipulation"
+                  style={{ WebkitTapHighlightColor: "transparent" }}
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              {/* SCROLLABLE CONTENT */}
+              <div className="flex-1 overflow-y-auto px-6 py-4 pb-10 relative z-10">
+                <div className="flex items-center gap-4 mb-8">
+                  <div className="w-14 h-14 bg-[#EDE9FF] rounded-2xl flex items-center justify-center">
+                    <Pill className="text-[#7B61FF]" size={28} />
+                  </div>
+                  <div>
+                    <p className="font-bold text-[#0F1117] text-xl">
+                      {selectedItem.supplements_master.name}
+                    </p>
+                    <p className="text-[#9CA3AF] text-sm font-medium capitalize">
+                      {selectedItem.supplements_master.category}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="space-y-1 mb-8">
+                  <div className="flex justify-between items-center py-3.5 border-b border-gray-50">
+                    <span className="text-[#4B5563] text-sm font-medium">Dosage</span>
+                    <span className="font-semibold text-[#0F1117] text-sm">
+                      {selectedItem.dosage_mg}mg
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center py-3.5 border-b border-gray-50">
+                    <span className="text-[#4B5563] text-sm font-medium">Timing</span>
+                    <span className="font-semibold text-[#0F1117] text-sm">
+                      {formatTiming(selectedItem.timing)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center py-3.5 border-b border-gray-50">
+                    <span className="text-[#4B5563] text-sm font-medium">Individual Score</span>
+                    <span className="font-semibold text-[#0F1117] text-sm">
+                      {(() => {
+                        const name = selectedItem.supplements_master.name
+                        const suppConflicts = conflicts.filter(c =>
+                          c.supp_a_name === name ||
+                          c.supp_b_name === name
+                        )
+                        const deduction = suppConflicts.reduce((acc, c) => {
+                          if (c.severity === 'major') return acc + 30
+                          if (c.severity === 'moderate') return acc + 15
+                          return acc + 5
+                        }, 0)
+                        return `${Math.max(0, 100 - deduction)}/100`
+                      })()}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center py-3.5 border-b border-gray-50">
+                    <span className="text-[#4B5563] text-sm font-medium">Conflict Status</span>
+                    {(() => {
+                      const name = selectedItem.supplements_master.name
+                      const relevant = conflicts.filter(c =>
+                        c.supp_a_name === name || c.supp_b_name === name
+                      )
+
+                      if (relevant.some(c => c.severity === 'major')) {
+                        return <span className="bg-[#FEE2E2] text-[#EF4444] text-[11px] font-bold px-3 py-1.5 rounded-full">Conflict</span>
+                      }
+                      if (relevant.some(c => c.severity === 'moderate' || c.severity === 'minor')) {
+                        return <span className="bg-[#FEF3C7] text-[#92400E] text-[11px] font-bold px-3 py-1.5 rounded-full">Watch</span>
+                      }
+                      return <span className="bg-[#DCFCE7] text-[#16A34A] text-[11px] font-bold px-3 py-1.5 rounded-full">Good Pair</span>
+                    })()}
+                  </div>
+                </div>
+
+                <p className="text-[10px] leading-relaxed text-[#9CA3AF] text-center mb-6 px-4">
+                  Interaction insights are informed by research from the NIH Office of Dietary Supplements and Examine.com. Consult a healthcare professional before making changes to your supplement routine.
+                </p>
+              </div>
+
+              {/* STICKY FOOTER */}
+              <div
+                className="p-6 pt-0 bg-white flex-shrink-0 relative z-10"
+                style={{ paddingBottom: 'calc(32px + env(safe-area-inset-bottom))' }}
+              >
+                <button
+                  disabled={isAnalyzing}
+                  onClick={async () => {
+                    if (isAnalyzing) return
+                    setIsRemoving(true)
+
+                    const itemToRemove = selectedItem
+                    setSheetOpen(false)
+                    showToast("Removing...", `Updating your stack analysis`, "info")
+
+                    try {
+                      await removeStackItem(itemToRemove.id)
+                      showToast("Removed", `${itemToRemove.supplements_master.name} removed from stack`)
+                    } catch (err) {
+                      console.error("REMOVE FAILED:", err);
+                      showToast("Action failed", `Could not remove ${itemToRemove.supplements_master.name}`, "error")
+                    } finally {
+                      setIsRemoving(false)
+                    }
+                  }}
+                  className={cn(
+                    "w-full h-14 bg-red-50 border border-red-100 text-red-500 rounded-2xl font-bold text-sm flex items-center justify-center select-none touch-manipulation active:scale-[0.98] transition-all",
+                    isAnalyzing && "opacity-70 cursor-default"
+                  )}
+                  style={{ WebkitTapHighlightColor: "transparent" }}
+                >
+                  {isRemoving ? 'Removing...' : (isAnalyzing ? 'Processing...' : 'Remove from Stack')}
+                </button>
+                </div>            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }

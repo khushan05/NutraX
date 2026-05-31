@@ -167,7 +167,7 @@ export default function HistoryPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F7FF]">
+    <div className="min-h-screen bg-[#F8F7FF] flex justify-center">
       {/* Toast */}
       <AnimatePresence>
         {toast && (
@@ -178,8 +178,8 @@ export default function HistoryPage() {
       <motion.div 
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3, ease: 'easeOut' }}
-        className="max-w-[430px] mx-auto pb-28"
+        transition={{ duration: 0.2, ease: 'easeOut' }}
+        className="w-full max-w-[430px] mx-auto pb-28"
       >
         {/* HEADER */}
         <header className="px-5 pt-12 pb-4">
@@ -195,7 +195,7 @@ export default function HistoryPage() {
             <p className="text-[#6B7280] text-sm leading-relaxed">Your stack scores will appear here over time as you analyze your supplement stacks.</p>
             <motion.button 
               onClick={() => router.push('/home')}
-              whileTap={{ scale: 0.95 }}
+              whileTap={{ scale: 0.98 }}
               className="mt-8 bg-[#7B61FF] text-white px-8 py-3 rounded-2xl font-bold shadow-lg shadow-purple-100 active:scale-95 transition-transform overflow-hidden"
               style={{ 
                 WebkitTapHighlightColor: "transparent",
@@ -232,7 +232,7 @@ export default function HistoryPage() {
                     {['30d', '7d'].map((r) => (
                         <motion.button 
                           key={r} 
-                          whileTap={{ scale: 0.95 }}
+                          whileTap={{ scale: 0.98 }}
                           onClick={() => setRange(r as any)} 
                           className={`px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider rounded-lg transition-all ${range === r ? 'bg-[#7B61FF] text-white shadow-sm' : 'text-[#9CA3AF]'}`}
                         >
@@ -472,7 +472,7 @@ export default function HistoryPage() {
                   className={`flex flex-col items-center gap-1 transition-colors ${isActive ? 'text-[#7B61FF]' : 'text-[#9CA3AF]'}`}
                 >
                   <motion.div
-                    whileTap={{ scale: tab.special ? 0.95 : 0.92 }}
+                    whileTap={{ scale: 0.98 }}
                     className="flex flex-col items-center gap-1"
                   >
                     {tab.special ? (

@@ -46,15 +46,12 @@ export default function InsightsPage() {
     isAnalyzing, 
     isLoadingStack: isLoading,
     loadStackAndAnalysis,
-    historyCount
   } = useAppStore()
 
   // Derived state to ensure insights are CURRENT
   const isStackAnalyzable = stackItems.length >= 2
-  const isStackEmpty = stackItems.length === 0
   const analysis = isStackAnalyzable ? analysisData : null
   const stackCount = stackItems.length
-  const hasPreviousHistory = historyCount > 0
 
   const [selectedConflict, setSelectedConflict] = useState<any>(null)
   useScrollLock(!!selectedConflict)
@@ -92,7 +89,7 @@ export default function InsightsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F7FF] pb-24">
+    <div className="min-h-screen bg-[#F8F7FF] pb-24 flex justify-center">
       {/* Toast */}
       <AnimatePresence>
         {toast && (
@@ -103,8 +100,8 @@ export default function InsightsPage() {
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3, ease: 'easeOut' }}
-        className="max-w-[430px] mx-auto"
+        transition={{ duration: 0.2, ease: 'easeOut' }}
+        className="w-full max-w-[430px] mx-auto"
       >
         <header className="px-5 pt-12 pb-4 flex justify-between items-center">
           <h1 className="font-bold text-2xl text-[#0F1117]">Insights</h1>
@@ -121,7 +118,7 @@ export default function InsightsPage() {
             {['All', 'Synergy', 'Minor', 'Moderate', 'Major'].map((filter) => (
               <motion.button
                 key={filter}
-                whileTap={{ scale: 0.95 }}
+                whileTap={{ scale: 0.98 }}
                 onClick={() => setActiveFilter(filter)}
                 className={cn(
                   "px-5 py-2.5 rounded-full text-xs font-bold transition-all whitespace-nowrap flex-shrink-0 flex items-center justify-center min-w-fit",
@@ -138,6 +135,8 @@ export default function InsightsPage() {
                 {filter}
               </motion.button>
             ))}
+            {/* Spacer to prevent clipping on the right side during scroll */}
+            <div className="flex-shrink-0 w-3" />
           </div>
         )}
 
@@ -156,27 +155,9 @@ export default function InsightsPage() {
               </div>
               
               <h2 className="text-xl font-bold text-[#0F1117] mb-3">Insights are waiting</h2>
-              <p className="text-sm text-[#6B7280] leading-relaxed mb-6 px-2">
+              <p className="text-sm text-[#6B7280] leading-relaxed mb-8 px-2">
                 NutraX analyzes supplement interactions, synergy, and timing recommendations automatically.
               </p>
-
-              {hasPreviousHistory && isStackEmpty && (
-                <motion.div 
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  className="bg-[#F8F7FF] px-5 py-3 rounded-2xl mb-8 border border-[#7B61FF]/10 shadow-sm"
-                >
-                  <div className="flex items-center gap-2 mb-1 justify-center">
-                    <Clock size={12} className="text-[#7B61FF]" />
-                    <p className="text-[11px] font-bold text-[#7B61FF] uppercase tracking-wider">
-                      Returning User
-                    </p>
-                  </div>
-                  <p className="text-[12px] text-[#6B7280] font-medium">
-                    Previous reports are still available in History.
-                  </p>
-                </motion.div>
-              )}
 
               {/* INTERACTION PREVIEW SECTION */}
               <div className="w-full space-y-3 mb-10 opacity-40 grayscale-[0.5] scale-[0.95] origin-top pointer-events-none">
@@ -285,49 +266,49 @@ export default function InsightsPage() {
             />
           )}
         </AnimatePresence>
-      </motion.div>
 
-      {/* BOTTOM NAV */}
-      <nav className="fixed bottom-0 w-full max-w-[430px] bg-white/95 backdrop-blur-sm border-t border-gray-100 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] px-4 py-3 flex justify-around items-center z-50" style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}>
-          {[ 
-            { icon: LayoutDashboard, label: 'Home', path: '/home' }, 
-            { icon: Plus, label: '', path: '/add', special: true }, 
-            { icon: BarChart3, label: 'Analysis', path: '/analysis' }, 
-            { icon: Star, label: 'Insights', path: '/insights' },
-            { icon: Clock, label: 'History', path: '/history' } 
-          ].map((tab) => {
-            const isActive = pathname === tab.path
-            return (
-              <Link 
-                key={tab.path} 
-                href={tab.path} 
-                prefetch={true}
-                className={cn(
-                  "flex flex-col items-center gap-1 transition-colors",
-                  isActive ? "text-[#7B61FF]" : "text-[#9CA3AF]"
-                )}
-              >
-                {tab.special ? (
-                  <motion.div 
-                    whileTap={{ scale: 0.95 }}
-                    className="w-14 h-14 bg-[#7B61FF] rounded-full shadow-lg flex items-center justify-center transition-transform"
-                  >
-                    <Plus size={24} color="white" />
-                  </motion.div>
-                ) : (
-                  <motion.div 
-                    whileTap={{ scale: 0.92 }}
-                    className="flex flex-col items-center gap-1"
-                  >
-                    <tab.icon size={22} />
-                    <span className="text-[10px] font-medium">{tab.label}</span>
-                  </motion.div>
-                )}
-                {isActive && !tab.special && <div className="w-1 h-1 rounded-full bg-[#7B61FF] mt-0.5" />}
-              </Link>
-            )
-          })}
-      </nav>
+        {/* BOTTOM NAV */}
+        <nav className="fixed bottom-0 w-full max-w-[430px] bg-white/95 backdrop-blur-sm border-t border-gray-100 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] px-4 py-3 flex justify-around items-center z-50" style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}>
+            {[ 
+              { icon: LayoutDashboard, label: 'Home', path: '/home' }, 
+              { icon: Plus, label: '', path: '/add', special: true }, 
+              { icon: BarChart3, label: 'Analysis', path: '/analysis' }, 
+              { icon: Star, label: 'Insights', path: '/insights' },
+              { icon: Clock, label: 'History', path: '/history' } 
+            ].map((tab) => {
+              const isActive = pathname === tab.path
+              return (
+                <Link 
+                  key={tab.path} 
+                  href={tab.path} 
+                  prefetch={true}
+                  className={cn(
+                    "flex flex-col items-center gap-1 transition-colors",
+                    isActive ? "text-[#7B61FF]" : "text-[#9CA3AF]"
+                  )}
+                >
+                  {tab.special ? (
+                    <motion.div 
+                      whileTap={{ scale: 0.98 }}
+                      className="w-14 h-14 bg-[#7B61FF] rounded-full shadow-lg flex items-center justify-center transition-transform"
+                    >
+                      <Plus size={24} color="white" />
+                    </motion.div>
+                  ) : (
+                    <motion.div 
+                      whileTap={{ scale: 0.98 }}
+                      className="flex flex-col items-center gap-1"
+                    >
+                      <tab.icon size={22} />
+                      <span className="text-[10px] font-medium">{tab.label}</span>
+                    </motion.div>
+                  )}
+                  {isActive && !tab.special && <div className="w-1 h-1 rounded-full bg-[#7B61FF] mt-0.5" />}
+                </Link>
+              )
+            })}
+        </nav>
+      </motion.div>
     </div>
   )
 }

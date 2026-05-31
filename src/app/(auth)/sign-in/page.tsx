@@ -54,11 +54,12 @@ export default function SignInPage() {
   const handleGoogleSignIn = async () => {
     try {
       const origin = window.location.origin;
-
+      const redirectTo = `${origin}/auth/callback`;
+      
       const { error: googleError } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${origin}/auth/callback`,
+          redirectTo: redirectTo,
         },
       })
       if (googleError) throw googleError
@@ -96,6 +97,7 @@ export default function SignInPage() {
                   alt="NutraX"
                   className="rounded-2xl"
                   priority
+                  decoding="async"
                 />
               </div>
               <h2 className="text-[28px] font-semibold text-[#0F1117] leading-tight">

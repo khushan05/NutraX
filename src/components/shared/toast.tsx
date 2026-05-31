@@ -42,7 +42,7 @@ export function Toast({ title, subtitle, type = 'success' }: ToastProps) {
       initial={{ y: -100, x: "-50%", opacity: 0 }}
       animate={{ y: 0, x: "-50%", opacity: 1 }}
       exit={{ y: -100, x: "-50%", opacity: 0 }}
-      transition={{ type: "spring", damping: 25, stiffness: 350 }}
+      transition={{ type: "spring", damping: 30, stiffness: 350 }}
       className="fixed top-8 left-1/2 z-[1000] w-[90%] max-w-[400px] bg-white/80 backdrop-blur-xl border border-white/20 shadow-[0_20px_50px_rgba(123,97,255,0.15)] rounded-[24px] p-4 flex items-center gap-4 overflow-hidden"
     >
       {/* Background soft glow */}

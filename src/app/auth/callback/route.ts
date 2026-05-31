@@ -2,9 +2,12 @@ import { createClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
 
 export async function GET(request: Request) {
-  const { searchParams, origin } = new URL(request.url)
+  const { searchParams } = new URL(request.url)
   const code = searchParams.get('code')
   const next = searchParams.get('next') ?? '/'
+  
+  // Prioritize LAN IP from env for mobile development, fallback to request origin for production
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin
 
   if (code) {
     const supabase = await createClient()
@@ -19,15 +22,15 @@ export async function GET(request: Request) {
         .single()
 
       if (!profile) {
-        return NextResponse.redirect(`${origin}/onboarding/profile-setup`)
+        return NextResponse.redirect(new URL('/onboarding/profile-setup', baseUrl))
       }
 
       // Allow a 'next' param or default to /home for existing users
-      const redirectUrl = next !== '/' ? `${origin}${next}` : `${origin}/home`
+      const redirectUrl = new URL(next !== '/' ? next : '/home', baseUrl)
       return NextResponse.redirect(redirectUrl)
     }
   }
 
   // Fallback if code exchange fails
-  return NextResponse.redirect(`${origin}/sign-in?error=auth_failed`)
+  return NextResponse.redirect(new URL('/sign-in?error=auth_failed', baseUrl))
 }

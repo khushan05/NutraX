@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
@@ -8,17 +8,17 @@ import { cn } from "@/lib/utils"
 
 const SLIDES = [
   {
-    image: "/assets/illustrations/slide-analyze.png",
+    image: "/assets/illustrations/slide-analyze.webp",
     title: "Analyze Your Stack",
     sub: "See exactly which supplements conflict with each other.",
   },
   {
-    image: "/assets/illustrations/slide-shield.png",
+    image: "/assets/illustrations/slide-shield.webp",
     title: "Safety First",
     sub: "Get science-backed safety scores for your combination.",
   },
   {
-    image: "/assets/illustrations/slide-trophy.png",
+    image: "/assets/illustrations/slide-trophy.webp",
     title: "Optimize Your Routine",
     sub: "See how your stack performs as a complete system.",
   },
@@ -27,6 +27,14 @@ const SLIDES = [
 export default function FeaturesPage() {
   const [currentSlide, setCurrentSlide] = useState(0)
   const router = useRouter()
+
+  // Surgical Preload: Warm the browser cache for all slide images on mount
+  useEffect(() => {
+    SLIDES.forEach((slide) => {
+      const img = new window.Image()
+      img.src = slide.image
+    })
+  }, [])
 
   const isLastSlide = currentSlide === SLIDES.length - 1
 
@@ -68,8 +76,10 @@ export default function FeaturesPage() {
                     src={SLIDES[currentSlide].image}
                     alt={SLIDES[currentSlide].title}
                     fill
+                    sizes="180px"
                     className="object-contain"
                     priority
+                    decoding="async"
                   />
                 </div>
 

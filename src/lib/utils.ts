@@ -27,3 +27,15 @@ export function getVitaImage(
 
   return base + 'vita-bad.png'
 }
+
+export function formatTiming(timing: string): string {
+  const map: Record<string, string> = {
+    'AM': 'Morning',
+    'PM': 'Evening',
+    'both': 'Morning & Evening',
+    'with_food': 'With Food',
+    'empty_stomach': 'Empty Stomach',
+    'before_bed': 'Before Bed'
+  }
+  return map[timing] || timing
+}

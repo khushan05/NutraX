@@ -99,8 +99,8 @@ export default function AddPage() {
   
   const { 
     stackItems, 
-    setStackItems, 
-    refreshEntireStackAnalysis,
+    addStackItem,
+    updateStackItem,
     isAnalyzing
   } = useAppStore()
 
@@ -146,6 +146,11 @@ export default function AddPage() {
   useScrollLock(sheetOpen || requestSheet)
   const [isRequesting, setIsRequesting] = useState(false)
 
+  const existingItem = useMemo(() => {
+    if (!selectedSupp) return null
+    return stackItems.find(item => item.supplement_id === selectedSupp.id)
+  }, [selectedSupp, stackItems])
+
   const stackIds = useMemo(() => stackItems.map(i => i.supplement_id), [stackItems])
 
   const showToast = useCallback((title: string, subtitle?: string, type: ToastType = 'success') => {
@@ -185,48 +190,62 @@ export default function AddPage() {
     if (mounted) load()
   }, [router, supabase, mounted])
 
-  const handleAdd = async () => {
+  const handleSave = async () => {
     if (!selectedSupp || !stackId || !dosage || isAnalyzing) return
     
-    const addedSupplement = selectedSupp
-    const newItem: any = {
-        id: Math.random().toString(36).substring(7), // temporary local id
-        supplement_id: addedSupplement.id,
-        dosage_mg: parseFloat(dosage),
-        timing: timing,
-        supplements_master: addedSupplement
-    }
-    
-    setStackItems([...stackItems, newItem])
-    setSheetOpen(false)
-    setSelectedSupp(null)
-    showToast("Supplement added", `${addedSupplement.name} is now in your stack`)
+    const doseVal = parseFloat(dosage)
+    if (isNaN(doseVal)) return
 
-    try {
-      const { error } = await supabase
-        .from('stack_items')
-        .insert({
-          stack_id: stackId,
-          supplement_id: addedSupplement.id,
-          dosage_mg: parseFloat(dosage),
+    if (existingItem) {
+      // UPDATE FLOW
+      try {
+        setSheetOpen(false)
+        showToast("Updating...", `Saving changes for ${selectedSupp.name}`, "info")
+        await updateStackItem(existingItem.id, {
+          dosage_mg: doseVal,
           timing: timing
         })
+        showToast("Supplement updated", `${selectedSupp.name} has been updated`)
+        setSelectedSupp(null)
+      } catch (err) {
+        console.error("SAVE - UPDATE FAILED:", err);
+        showToast("Update failed", `Could not update ${selectedSupp.name}`, "error")
+      }
+    } else {
+      // ADD FLOW
+      try {
+        setSheetOpen(false)
+        showToast("Adding...", `Adding ${selectedSupp.name} to stack`, "info")
+        
+        await addStackItem({
+          supplement_id: selectedSupp.id,
+          dosage_mg: doseVal,
+          timing: timing,
+          supplements_master: selectedSupp
+        })
 
-      if (error) throw error
-      
-      refreshEntireStackAnalysis()
+        showToast("Supplement added", `${selectedSupp.name} is now in your stack`)
+        setSelectedSupp(null)
 
-    } catch (err) {
-      setStackItems(stackItems.filter(id => id.id !== newItem.id))
-      showToast("Action failed", `Could not add ${addedSupplement.name}`, "error")
+      } catch (err) {
+        console.error("SAVE - ADD FAILED:", err);
+        showToast("Action failed", `Could not add ${selectedSupp.name}`, "error")
+      }
     }
   }
 
   const handleItemClick = useCallback((s: Supplement) => {
     setSelectedSupp(s)
-    setDosage((s.max_safe_dose_mg ?? 0).toString())
+    const existing = stackItems.find(item => item.supplement_id === s.id)
+    if (existing) {
+      setDosage(existing.dosage_mg.toString())
+      setTiming(existing.timing)
+    } else {
+      setDosage((s.max_safe_dose_mg ?? 0).toString())
+      setTiming('AM')
+    }
     setSheetOpen(true)
-  }, [])
+  }, [stackItems])
 
   return (
     <div className="h-[100dvh] w-full bg-[#F8F7FF] flex justify-center font-sans overflow-hidden">
@@ -280,6 +299,8 @@ export default function AddPage() {
               {cat}
             </button>
           ))}
+          {/* Spacer to prevent clipping on the right side during scroll */}
+          <div className="flex-shrink-0 w-3" />
         </div>
 
         <div className="px-5 flex flex-col gap-2 flex-1 overflow-y-auto pb-24">
@@ -289,7 +310,7 @@ export default function AddPage() {
               <p className="text-[#6B7280] font-medium">No supplements found</p>
               <p className="text-[#9CA3AF] text-sm">Try a different search term</p>
               <motion.button
-                whileTap={{ scale: 0.97 }}
+                whileTap={{ scale: 0.98 }}
                 whileHover={{ scale: 1.02 }}
                 onClick={() => { setRequestName(searchQuery); setRequestSheet(true) }}
                 className="mt-2 bg-[#EDE9FF] text-[#7B61FF] text-sm font-semibold rounded-2xl px-5 py-2.5 overflow-hidden"
@@ -325,7 +346,7 @@ export default function AddPage() {
                   <p className="text-[11px] text-[#6B7280] mt-0.5">Request it and we&apos;ll add it soon</p>
                 </div>
                 <motion.button
-                  whileTap={{ scale: 0.97 }}
+                  whileTap={{ scale: 0.98 }}
                   whileHover={{ scale: 1.02 }}
                   onClick={() => { setRequestName(searchQuery); setRequestSheet(true) }}
                   className="bg-[#7B61FF] text-white text-[13px] font-bold rounded-xl px-4 py-2 flex-shrink-0 overflow-hidden"
@@ -432,29 +453,23 @@ export default function AddPage() {
                 ))}
               </div>
 
-              {stackIds.includes(selectedSupp.id) ? (
-                <div className="w-full h-14 mt-6 bg-green-50 text-green-700 rounded-2xl font-bold text-sm flex items-center justify-center gap-2">
-                  <Check size={20} /> Already added
-                </div>
-              ) : (
-                <motion.button 
-                  whileTap={{ scale: isAnalyzing ? 1 : 0.97 }}
-                  whileHover={{ scale: isAnalyzing ? 1 : 1.02 }}
-                  disabled={isAnalyzing}
-                  onClick={handleAdd} 
-                  className={cn(
-                    "w-full h-14 mt-6 bg-[#7B61FF] text-white rounded-2xl font-bold text-sm shadow-lg shadow-purple-200 flex items-center justify-center gap-2 transition-all overflow-hidden",
-                    isAnalyzing && "opacity-80 cursor-default"
-                  )}
-                  style={{ 
-                    WebkitTapHighlightColor: "transparent",
-                    WebkitBackfaceVisibility: "hidden",
-                    transform: "translateZ(0)"
-                  }}
-                >
-                  {isAnalyzing ? "Processing..." : "Add to Stack"}
-                </motion.button>
-              )}
+              <motion.button 
+                whileTap={{ scale: isAnalyzing ? 1 : 0.98 }}
+                whileHover={{ scale: isAnalyzing ? 1 : 1.02 }}
+                disabled={isAnalyzing}
+                onClick={handleSave} 
+                className={cn(
+                  "w-full h-14 mt-6 bg-[#7B61FF] text-white rounded-2xl font-bold text-sm shadow-lg shadow-purple-200 flex items-center justify-center gap-2 transition-all overflow-hidden",
+                  isAnalyzing && "opacity-80 cursor-default"
+                )}
+                style={{ 
+                  WebkitTapHighlightColor: "transparent",
+                  WebkitBackfaceVisibility: "hidden",
+                  transform: "translateZ(0)"
+                }}
+              >
+                {isAnalyzing ? "Processing..." : (existingItem ? "Update Supplement" : "Add to Stack")}
+              </motion.button>
             </motion.div>
           </div>
         )}
@@ -515,7 +530,7 @@ export default function AddPage() {
               </div>
 
               <motion.button
-                whileTap={{ scale: 0.97 }}
+                whileTap={{ scale: 0.98 }}
                 whileHover={{ scale: 1.02 }}
                 disabled={isRequesting}
                 onClick={async () => {

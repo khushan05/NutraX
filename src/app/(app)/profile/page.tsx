@@ -114,7 +114,7 @@ const EditProfileSheet = ({ initialName, email, onSave, onClose, showToast }: Ed
           <div className="flex flex-col gap-3">
             <motion.button 
               whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.97 }}
+              whileTap={{ scale: 0.98 }}
               form="edit-profile-form" 
               type="submit" 
               className="w-full h-14 bg-[#7B61FF] text-white rounded-2xl font-bold shadow-lg shadow-purple-100 transition-all"
@@ -172,7 +172,7 @@ const HealthGoalsSheet = ({ initialGoals, onSave, onClose, showToast }: HealthGo
         footer={
           <motion.button 
             whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.97 }}
+            whileTap={{ scale: 0.98 }}
             onClick={saveGoals} 
             className="w-full h-14 bg-[#7B61FF] text-white rounded-2xl font-bold shadow-lg shadow-purple-100 transition-all"
           >
@@ -184,7 +184,7 @@ const HealthGoalsSheet = ({ initialGoals, onSave, onClose, showToast }: HealthGo
               {allGoals.map(g => (
                   <motion.button 
                     key={g} 
-                    whileTap={{ scale: 0.95 }}
+                    whileTap={{ scale: 0.98 }}
                     onClick={() => toggle(g)} 
                     className={cn(
                       "px-5 py-3 rounded-2xl border text-sm font-bold transition-all min-w-[100px] flex-1",
@@ -220,7 +220,7 @@ const HelpSheet = ({ onClose }: HelpSheetProps) => {
           <div className="flex flex-col gap-3">
             <motion.button 
               whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.97 }}
+              whileTap={{ scale: 0.98 }}
               onClick={() => window.open('mailto:nutrax.support@gmail.com')} 
               className="w-full h-14 bg-[#7B61FF] text-white rounded-2xl font-bold shadow-lg shadow-purple-100 transition-all flex items-center justify-center gap-2"
             >
@@ -288,7 +288,7 @@ const RateSheet = ({ onClose, showToast }: RateSheetProps) => {
           starRating > 0 && (
             <motion.button 
               whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.97 }}
+              whileTap={{ scale: 0.98 }}
               onClick={submitFeedback} 
               className="w-full h-14 bg-[#7B61FF] text-white rounded-2xl font-bold shadow-lg shadow-purple-100 transition-all"
             >
@@ -420,7 +420,7 @@ const WaitlistSheet = ({ email, userId, onJoined, onClose, showToast }: Waitlist
         <div className="flex-shrink-0 px-6 pt-4 border-t border-gray-50 bg-white shadow-[0_-8px_30px_rgba(0,0,0,0.02)]" style={{ paddingBottom: 'calc(20px + env(safe-area-inset-bottom))' }}>
           <motion.button 
             whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.97 }}
+            whileTap={{ scale: 0.98 }}
             onClick={handleJoin}
             disabled={status === 'joining'}
             className="w-full h-14 bg-[#7B61FF] text-white rounded-2xl font-bold text-sm shadow-lg shadow-purple-200 transition-all flex items-center justify-center disabled:opacity-70 disabled:active:scale-100"
@@ -517,7 +517,7 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F7FF] pb-12">
+    <div className="min-h-screen bg-[#F8F7FF] pb-12 flex justify-center">
       {/* Toast */}
       <AnimatePresence>
         {toast && (
@@ -526,11 +526,11 @@ export default function ProfilePage() {
       </AnimatePresence>
 
       {error ? (
-        <div className="max-w-[430px] mx-auto pt-20 px-5">
+        <div className="w-full max-w-[430px] mx-auto pt-20 px-5">
           <ErrorState />
         </div>
       ) : loading ? (
-        <div className="max-w-[430px] mx-auto p-5 pt-12">
+        <div className="w-full max-w-[430px] mx-auto p-5 pt-12">
           <header className="mb-8">
             <div className="h-8 w-32 bg-gray-200 rounded-lg animate-pulse mb-2" />
             <div className="h-4 w-48 bg-gray-200 rounded-lg animate-pulse" />
@@ -544,8 +544,8 @@ export default function ProfilePage() {
         <motion.div 
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, ease: 'easeOut' }}
-          className="max-w-[430px] mx-auto pb-12"
+          transition={{ duration: 0.2, ease: 'easeOut' }}
+          className="w-full max-w-[430px] mx-auto pb-12"
         >
           <header className="px-5 pt-12 pb-4">
             <h1 className="font-bold text-2xl text-[#0F1117]">Profile</h1>
@@ -700,7 +700,7 @@ export default function ProfilePage() {
 
                 <motion.button 
                   whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.97 }}
+                  whileTap={{ scale: 0.98 }}
                   className="bg-white text-[#7B61FF] font-bold text-[13px] px-6 py-2.5 rounded-xl shadow-lg shadow-black/5 flex items-center gap-2 group-hover:gap-3 transition-all overflow-hidden"
                   style={{ 
                     WebkitTapHighlightColor: "transparent",
@@ -718,7 +718,7 @@ export default function ProfilePage() {
           <div className="mx-5">
               <motion.button 
                 whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.97 }}
+                whileTap={{ scale: 0.98 }}
                 onClick={() => setActiveSheet('signout')} 
                 className="w-full h-12 bg-white border border-red-200 text-red-500 rounded-2xl font-medium text-sm flex items-center justify-center gap-2 overflow-hidden"
                 style={{ 
@@ -787,7 +787,7 @@ export default function ProfilePage() {
                     <div className="flex flex-col gap-3">
                       <motion.button 
                         whileHover={{ scale: 1.02 }}
-                        whileTap={{ scale: 0.97 }}
+                        whileTap={{ scale: 0.98 }}
                         onClick={async () => {
                             const supabase = createClient()
                             await supabase.auth.signOut()
@@ -823,7 +823,7 @@ export default function ProfilePage() {
                   footer={
                     <motion.button 
                       whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.97 }}
+                      whileTap={{ scale: 0.98 }}
                       onClick={() => setActiveSheet(null)} 
                       className="w-full h-14 bg-[#7B61FF] text-white rounded-2xl font-bold shadow-lg shadow-purple-100 transition-all"
                     >
@@ -873,14 +873,14 @@ export default function ProfilePage() {
                 >
                   {tab.special ? (
                     <motion.div 
-                      whileTap={{ scale: 0.95 }}
+                      whileTap={{ scale: 0.98 }}
                       className="w-14 h-14 bg-[#7B61FF] rounded-full shadow-lg flex items-center justify-center transition-transform"
                     >
                       <Plus size={24} color="white" />
                     </motion.div>
                   ) : (
                     <motion.div 
-                      whileTap={{ scale: 0.92 }}
+                      whileTap={{ scale: 0.98 }}
                       className="flex flex-col items-center gap-1"
                     >
                       <tab.icon size={22} />

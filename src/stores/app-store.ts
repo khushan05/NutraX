@@ -33,6 +33,9 @@ interface AppStore {
   
   // Actions
   setStackItems: (items: StackItem[]) => void;
+  addStackItem: (item: Omit<StackItem, 'id'>) => Promise<void>;
+  removeStackItem: (itemId: string) => Promise<void>;
+  updateStackItem: (itemId: string, updates: Partial<Pick<StackItem, 'dosage_mg' | 'timing'>>) => Promise<void>;
   loadStackAndAnalysis: () => Promise<void>;
   refreshEntireStackAnalysis: () => Promise<void>;
 }
@@ -46,6 +49,95 @@ export const useAppStore = create<AppStore>((set, get) => ({
   analysisRequestId: 0,
 
   setStackItems: (items) => set({ stackItems: items }),
+
+  addStackItem: async (itemData) => {
+    const supabase = createBrowserClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+    );
+    
+    // 1. Get current active stack
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error("User not found");
+
+    const { data: stack } = await supabase
+      .from('user_stacks')
+      .select('id')
+      .eq('user_id', user.id)
+      .eq('is_active', true)
+      .single();
+
+    if (!stack) throw new Error("No active stack");
+
+    // 2. Perform Insert
+    const { data, error } = await supabase
+      .from('stack_items')
+      .insert({
+        stack_id: stack.id,
+        supplement_id: itemData.supplement_id,
+        dosage_mg: itemData.dosage_mg,
+        timing: itemData.timing
+      })
+      .select(`id, supplement_id, dosage_mg, timing, supplements_master(id, name, category, max_safe_dose_mg)`)
+      .single();
+
+    if (error) throw error;
+
+    // 3. Update Store
+    if (data) {
+      set({ stackItems: [...get().stackItems, data as unknown as StackItem] });
+      await get().refreshEntireStackAnalysis();
+    }
+  },
+
+  removeStackItem: async (itemId) => {
+    const supabase = createBrowserClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+    );
+
+    const { error } = await supabase
+      .from('stack_items')
+      .delete()
+      .eq('id', itemId);
+
+    if (error) throw error;
+
+    // Update Store
+    set({ stackItems: get().stackItems.filter(i => i.id !== itemId) });
+    
+    // Refresh analysis or clear if < 2
+    if (get().stackItems.length >= 2) {
+      await get().refreshEntireStackAnalysis();
+    } else {
+      set({ latestAnalysis: null });
+    }
+  },
+
+  updateStackItem: async (itemId, updates) => {
+    const supabase = createBrowserClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+    );
+    
+    const response = await supabase
+      .from('stack_items')
+      .update(updates)
+      .eq('id', itemId);
+
+    if (response.error) {
+      console.error("UPDATE STACK ITEM - ERROR:", response.error);
+      throw response.error;
+    }
+
+    set({
+      stackItems: get().stackItems.map(item => 
+        item.id === itemId ? { ...item, ...updates } : item
+      )
+    });
+    
+    await get().refreshEntireStackAnalysis();
+  },
 
   loadStackAndAnalysis: async () => {
     set({ isLoadingStack: true });

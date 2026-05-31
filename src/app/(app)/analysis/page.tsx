@@ -40,13 +40,11 @@ export default function AnalysisPage() {
     isAnalyzing, 
     isLoadingStack: isLoading,
     loadStackAndAnalysis,
-    historyCount
   } = useAppStore()
 
   // Derived state for current stack context
   const isStackEmpty = stackItems.length === 0
   const result = isStackEmpty ? null : analysis
-  const hasPreviousHistory = historyCount > 0
 
   const [selectedConflict, setSelectedConflict] = useState<ConflictResult | null>(null)
   const [activePairSheet, setActivePairSheet] = useState<'good' | 'watch' | 'conflict' | null>(null)
@@ -94,7 +92,7 @@ export default function AnalysisPage() {
         <motion.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, ease: 'easeOut' }}
+          transition={{ duration: 0.2, ease: 'easeOut' }}
           className="flex-1 flex flex-col"
         >
           <section className="pt-2 pb-6">
@@ -112,27 +110,9 @@ export default function AnalysisPage() {
                 </div>
                 
                 <h2 className="text-xl font-bold text-[#0F1117] mb-3">Your analysis is waiting</h2>
-                <p className="text-sm text-[#6B7280] leading-relaxed mb-4 px-2 max-w-[280px]">
+                <p className="text-sm text-[#6B7280] leading-relaxed mb-8 px-2 max-w-[280px]">
                   NutraX generates a complete stack analysis including safety, synergy, balance, and interaction insights.
                 </p>
-
-                {hasPreviousHistory && isStackEmpty && (
-                  <motion.div 
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    className="bg-[#F8F7FF] px-5 py-3 rounded-2xl mb-8 border border-[#7B61FF]/10 shadow-sm"
-                  >
-                    <div className="flex items-center gap-2 mb-1 justify-center">
-                      <Clock size={12} className="text-[#7B61FF]" />
-                      <p className="text-[11px] font-bold text-[#7B61FF] uppercase tracking-wider">
-                        Returning User
-                      </p>
-                    </div>
-                    <p className="text-[12px] text-[#6B7280] font-medium">
-                      Previous reports are still available in History.
-                    </p>
-                  </motion.div>
-                )}
 
                 <div className="w-full grid grid-cols-3 gap-3 mb-6 opacity-40 grayscale-[0.5] scale-[0.95] origin-top pointer-events-none">
                   {[
@@ -575,7 +555,7 @@ export default function AnalysisPage() {
                 >
                   {tab.special ? (
                     <motion.div 
-                      whileTap={{ scale: 0.95 }}
+                      whileTap={{ scale: 0.98 }}
                       className="w-14 h-14 bg-[#7B61FF] rounded-full shadow-lg flex items-center justify-center active:scale-95 transition-transform"
                     >
                       <Plus size={24} color="white" />
