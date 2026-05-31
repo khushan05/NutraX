@@ -12,6 +12,12 @@ const poppins = Poppins({
 export const metadata: Metadata = {
   title: "NutraX",
   description: "Premium supplement stack analyzer",
+  manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "NutraX",
+  },
 };
 
 export default function RootLayout({
