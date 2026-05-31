@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useMemo } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { useRouter } from "next/navigation"
 import { User } from "@supabase/supabase-js"
@@ -62,7 +62,7 @@ export default function ProfileSetupPage() {
   const [toast, setToast] = useState<{title: string, subtitle?: string, type: ToastType} | null>(null)
   
   const router = useRouter()
-  const supabase = createClient()
+  const supabase = useMemo(() => createClient(), [])
 
   const showToast = (title: string, subtitle?: string, type: ToastType = 'success') => {
     setToast({ title, subtitle, type })

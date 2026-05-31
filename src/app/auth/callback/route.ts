@@ -6,8 +6,8 @@ export async function GET(request: Request) {
   const code = searchParams.get('code')
   const next = searchParams.get('next') ?? '/'
   
-  // Prioritize LAN IP from env for mobile development, fallback to request origin for production
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin
+  // Use request origin to ensure redirects stay on the correct domain
+  const baseUrl = new URL(request.url).origin
 
   if (code) {
     const supabase = await createClient()

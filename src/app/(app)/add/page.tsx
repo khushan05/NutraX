@@ -95,7 +95,7 @@ SupplementItem.displayName = 'SupplementItem'
 export default function AddPage() {
   const router = useRouter()
   const pathname = usePathname()
-  const supabase = createClient()
+  const supabase = useMemo(() => createClient(), [])
   
   const { 
     stackItems, 

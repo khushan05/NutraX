@@ -1,14 +1,14 @@
 "use client"
 
+import { useState, useEffect, useMemo } from "react"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
 import { motion } from "framer-motion"
-import { useEffect } from "react"
 import { createClient } from "@/lib/supabase/client"
 
 export default function WelcomePage() {
   const router = useRouter()
-  const supabase = createClient()
+  const supabase = useMemo(() => createClient(), [])
 
   useEffect(() => {
     const checkAuth = async () => {

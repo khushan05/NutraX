@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useCallback } from "react"
+import { useState, useEffect, useCallback, useMemo } from "react"
 import { useRouter, usePathname } from "next/navigation"
 import Link from "next/link"
 import { motion, AnimatePresence } from "framer-motion"
@@ -32,7 +32,7 @@ import { ConfirmationDialog } from "@/components/shared/confirmation-dialog"
 export default function HistoryPage() {
   const router = useRouter()
   const pathname = usePathname()
-  const supabase = createClient()
+  const supabase = useMemo(() => createClient(), [])
   const [analyses, setAnalyses] = useState<any[]>([])
   const [range, setRange] = useState<'7d' | '30d'>('30d')
   const [isLoading, setIsLoading] = useState(true)
