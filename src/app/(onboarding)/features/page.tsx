@@ -1,6 +1,7 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState } from "react"
+import Head from "next/head"
 import { motion, AnimatePresence } from "framer-motion"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
@@ -28,14 +29,6 @@ export default function FeaturesPage() {
   const [currentSlide, setCurrentSlide] = useState(0)
   const router = useRouter()
 
-  // Surgical Preload: Warm the browser cache for all slide images on mount
-  useEffect(() => {
-    SLIDES.forEach((slide) => {
-      const img = new window.Image()
-      img.src = slide.image
-    })
-  }, [])
-
   const isLastSlide = currentSlide === SLIDES.length - 1
 
   const handleNext = () => {
@@ -49,6 +42,9 @@ export default function FeaturesPage() {
 
   return (
     <div className="min-h-svh w-full bg-[#E5E7EB] flex items-center justify-center font-sans">
+      <Head>
+        <link rel="preload" href={SLIDES[0].image} as="image" />
+      </Head>
       <div className="w-full max-w-[430px] h-[100dvh] bg-gradient-to-b from-[#7B61FF] to-[#4528D6] relative overflow-hidden md:rounded-3xl md:shadow-2xl flex flex-col">
         <motion.main 
           initial={{ opacity: 0, y: 8 }}
