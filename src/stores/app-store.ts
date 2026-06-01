@@ -193,7 +193,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
         queries.push(
           supabase
             .from('analysis_conflicts')
-            .select(`severity, ai_explanation, supp_a:supp_a_id(id, name), supp_b:supp_b_id(id, name)`)
+            .select(`severity, ai_explanation, what_to_do, supp_a:supp_a_id(id, name), supp_b:supp_b_id(id, name)`)
             .eq('analysis_id', analysis.id)
         );
       } else {
@@ -210,7 +210,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
       // Interaction analysis requires at least 2 supplements.
       // Do not load "latestAnalysis" if current stack size is < 2.
       if (analysis && (itemsRes.data?.length || 0) >= 2) {
-        const conflictRows = (conflictsRes.data || []) as unknown as ConflictRow[];
+        const conflictRows = (conflictsRes.data || []) as unknown as any[];
         const mappedAnalysis: AnalysisResult = {
           overall_score: analysis.overall_score,
           safety_score: analysis.safety_score,
@@ -229,7 +229,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
               severity: c.severity as any,
               interaction_type: '',
               explanation: c.ai_explanation || '',
-              whatToDo: ''
+              whatToDo: c.what_to_do || ''
             };
           })
         };

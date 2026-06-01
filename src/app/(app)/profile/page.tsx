@@ -561,10 +561,10 @@ export default function ProfilePage() {
               transform: "translateZ(0)"
             }}
           >
-            <div className="w-16 h-16 bg-[#7B61FF] rounded-2xl flex items-center justify-center text-white font-bold text-2xl">{initial}</div>
-            <div>
-              <h2 className="font-bold text-lg text-[#0F1117]">{name}</h2>
-              <p className="text-sm text-[#9CA3AF] mt-0.5">{email}</p>
+            <div className="w-16 h-16 bg-[#7B61FF] rounded-2xl flex items-center justify-center text-white font-bold text-2xl shrink-0">{initial}</div>
+            <div className="min-w-0 flex-1">
+              <h2 className="font-bold text-lg text-[#0F1117] truncate">{name}</h2>
+              <p className="text-sm text-[#9CA3AF] mt-0.5 truncate">{email}</p>
               <div onClick={() => setActiveSheet('edit')} className="bg-[#EDE9FF] text-[#7B61FF] text-xs font-medium px-3 py-1 rounded-full w-fit mt-2 cursor-pointer">Edit Profile</div>
             </div>
           </motion.div>

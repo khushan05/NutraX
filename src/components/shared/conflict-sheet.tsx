@@ -98,14 +98,12 @@ export default function ConflictSheet({ conflict, onClose }: ConflictSheetProps)
             </p>
           </div>
 
-          {!isMajor && (
-            <div className="bg-[#F8FDF9] rounded-2xl p-4 mb-6">
-              <p className="font-semibold text-sm text-[#16A34A] mb-1">What to do</p>
-              <p className="text-sm text-[#374151] leading-relaxed">
-                {conflict.whatToDo || 'Please review your supplement routine or consult with a professional.'}
-              </p>
-            </div>
-          )}
+          <div className={cn("rounded-2xl p-4 mb-6", styles.cardBg)}>
+            <p className={cn("font-semibold text-sm mb-1", styles.textColor)}>What to do</p>
+            <p className="text-sm text-[#374151] leading-relaxed">
+              {conflict.whatToDo || 'Please review your supplement routine or consult with a professional.'}
+            </p>
+          </div>
 
           <p className="text-[10px] text-[#9CA3AF] text-center mt-4 mb-6 px-4">
             Always consult a healthcare professional before changing your supplement routine.

@@ -121,7 +121,7 @@ export default function HistoryPage() {
     try {
       const { data } = await supabase
           .from('analysis_conflicts')
-          .select(`severity, ai_explanation, supp_a:supp_a_id(id, name), supp_b:supp_b_id(id, name)`)
+          .select(`severity, ai_explanation, what_to_do, supp_a:supp_a_id(id, name), supp_b:supp_b_id(id, name)`)
           .eq('analysis_id', analysisId)
       setConflicts(data || [])
     } catch (err) {

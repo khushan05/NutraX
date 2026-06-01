@@ -214,7 +214,8 @@ export async function runAnalysis(
             supp_a_id: c.supp_a_id,
             supp_b_id: c.supp_b_id,
             severity: c.severity,
-            ai_explanation: c.explanation
+            ai_explanation: c.explanation,
+            what_to_do: c.whatToDo
           }))
         )
     }

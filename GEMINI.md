@@ -101,3 +101,11 @@ NutraX is a premium supplement stack analyzer built with a focus on high-end des
   - Added staggered **0.1s entrance sequencing** to dashboard metrics for a more polished feel.
 - **Mobile Responsive Standard:** Applied `w-full` standardized containers and horizontal scroll spacers across all screens to ensure a consistent, non-clipped experience on narrow 360px devices.
 - **Mascot Sizing:** Finalized the Home hero card mascot at **155x180** for optimal visual balance against the main headline on both mobile and desktop.
+- **PWA Implementation:** Configured a web manifest and Apple-specific metadata, enabling NutraX to be installed as a standalone PWA on Android and iOS.
+- **Auth Redirect Reliability:** Refactored the authentication callback to dynamically derive the base URL from the request origin, ensuring that redirects correctly remain on localhost during development and on the production domain after deployment.
+- **UI Scaling Stability:** Implemented explicit viewport metadata in the root layout to resolve discrepancies where production environments rendered at an incorrect scale compared to localhost.
+- **Onboarding Asset Preloading:** Optimized the onboarding experience by implementing native `<link rel="preload">` for critical slide illustrations, eliminating "pop-in" lag during initial feature discovery.
+- **Re-render Loop Mitigation:** Stabilized Supabase client instances using `useMemo` across all critical application routes. This resolved an infinite re-render loop that was causing main-thread locking and unresponsive "Finish Setup" buttons on mobile PWA environments.
+- **Profile Avatar Stability:** Fixed horizontal compression of the profile avatar on narrow mobile screens by applying `shrink-0` to the container and `min-w-0` with `truncate` to the name/email text fields, ensuring a consistent square appearance regardless of content length.
+- **Interaction Advice Pipeline:** Resolved a critical bug where interaction-specific "What to do" advice was being lost. Fixed the analysis engine to persist advice to the database, updated the global store and History page to correctly fetch and map these values, and refactored the Conflict Sheet to display dynamic, severity-aware advice for all interaction types.
+
