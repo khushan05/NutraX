@@ -17,6 +17,7 @@ import { PostgrestError, PostgrestSingleResponse } from "@supabase/supabase-js"
 import { checkWaitlistStatus, joinWaitlist, WaitlistStatus } from "@/lib/waitlist"
 import { Toast, ToastType } from "@/components/shared/toast"
 import { cn, withTimeout } from "@/lib/utils"
+import { useScrollLock } from "@/hooks/use-scroll-lock"
 import { SkeletonCard, SkeletonText } from "@/components/ui/skeleton"
 import { ErrorState } from "@/components/shared/error-state"
 
@@ -536,6 +537,8 @@ export default function ProfilePage() {
   const [toast, setToast] = useState<{title: string, subtitle?: string, type: ToastType} | null>(null)
   const [waitlistStatus, setWaitlistStatus] = useState<WaitlistStatus>('not_joined')
   const [hasSubmittedReview, setHasSubmittedReview] = useState(false)
+
+  useScrollLock(!!activeSheet)
 
   const loadData = useCallback(async () => {
     try {
