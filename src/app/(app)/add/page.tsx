@@ -19,6 +19,7 @@ import {
   Loader2
 } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
+import { PostgrestError, PostgrestSingleResponse } from "@supabase/supabase-js"
 import { cn, withTimeout } from "@/lib/utils"
 import { Toast, ToastType } from "@/components/shared/toast"
 import { useAppStore } from "@/stores/app-store"
@@ -539,12 +540,14 @@ export default function AddPage() {
                     const { data: { user } } = await withTimeout(supabase.auth.getUser())
                     if (!user) return
                     
-                    const { error } = await withTimeout(supabase
+                    const insertResult = await supabase
                       .from('supplement_requests')
                       .insert({
                         user_id: user.id,
                         supplement_name: requestName
-                      }))
+                      });
+                    
+                    const { error } = await withTimeout(Promise.resolve(insertResult));
 
                     if (error) throw error
                     

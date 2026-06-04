@@ -4,6 +4,7 @@ import { create } from "zustand";
 import { createBrowserClient } from '@supabase/ssr'
 import { AnalysisResult, StackItem, runAnalysis } from "@/lib/analysis/engine";
 import { withTimeout } from "@/lib/utils";
+import { PostgrestError, PostgrestSingleResponse } from "@supabase/supabase-js";
 
 type RelatedSupplement = {
   id?: string
@@ -61,17 +62,19 @@ export const useAppStore = create<AppStore>((set, get) => ({
     const { data: { user } } = await withTimeout(supabase.auth.getUser());
     if (!user) throw new Error("User not found");
 
-    const { data: stack } = await withTimeout(supabase
+    const stackQuery = await supabase
       .from('user_stacks')
       .select('id')
       .eq('user_id', user.id)
       .eq('is_active', true)
-      .single());
+      .single();
+
+    const { data: stack } = await withTimeout(Promise.resolve(stackQuery));
 
     if (!stack) throw new Error("No active stack");
 
     // 2. Perform Insert
-    const { data, error } = await withTimeout(supabase
+    const insertPromise = await supabase
       .from('stack_items')
       .insert({
         stack_id: stack.id,
@@ -80,7 +83,9 @@ export const useAppStore = create<AppStore>((set, get) => ({
         timing: itemData.timing
       })
       .select(`id, supplement_id, dosage_mg, timing, supplements_master(id, name, category, max_safe_dose_mg)`)
-      .single());
+      .single();
+
+    const { data, error } = await withTimeout(Promise.resolve(insertPromise));
 
     if (error) throw error;
 
@@ -97,10 +102,12 @@ export const useAppStore = create<AppStore>((set, get) => ({
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
     );
 
-    const { error } = await withTimeout(supabase
+    const deleteQuery = await supabase
       .from('stack_items')
       .delete()
-      .eq('id', itemId));
+      .eq('id', itemId);
+
+    const { error } = await withTimeout(Promise.resolve(deleteQuery));
 
     if (error) throw error;
 
@@ -121,10 +128,12 @@ export const useAppStore = create<AppStore>((set, get) => ({
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
     );
     
-    const response = await withTimeout(supabase
+    const updateQuery = await supabase
       .from('stack_items')
       .update(updates)
-      .eq('id', itemId));
+      .eq('id', itemId);
+
+    const response = await withTimeout(Promise.resolve(updateQuery));
 
     if (response.error) {
       console.error("UPDATE STACK ITEM - ERROR:", response.error);
@@ -270,12 +279,14 @@ export const useAppStore = create<AppStore>((set, get) => ({
       const { data: { user } } = await withTimeout(supabase.auth.getUser());
       if (!user) return;
 
-      const { data: stack } = await withTimeout(supabase
+      const stackQuery = await supabase
         .from('user_stacks')
         .select('id')
         .eq('user_id', user.id)
         .eq('is_active', true)
-        .single());
+        .single();
+
+      const { data: stack } = await withTimeout(Promise.resolve(stackQuery));
 
       if (!stack) return;
 

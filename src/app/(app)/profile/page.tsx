@@ -13,6 +13,7 @@ import {
   Sparkles, Zap, ShieldCheck, PieChart, Loader2
 } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
+import { PostgrestError, PostgrestSingleResponse } from "@supabase/supabase-js"
 import { checkWaitlistStatus, joinWaitlist, WaitlistStatus } from "@/lib/waitlist"
 import { Toast, ToastType } from "@/components/shared/toast"
 import { cn, withTimeout } from "@/lib/utils"
@@ -170,7 +171,11 @@ const HealthGoalsSheet = ({ initialGoals, onSave, onClose, showToast }: HealthGo
           const supabase = createClient()
           const { data: { user } } = await withTimeout(supabase.auth.getUser())
           if (!user) return
-          await withTimeout(supabase.from('user_profiles').update({ health_goals: selected }).eq('user_id', user.id))
+          const updatePromise = await supabase.from('user_profiles').update({
+            health_goals: selected 
+          }).eq('user_id', user.id);
+
+          await withTimeout(Promise.resolve(updatePromise));
           onSave(selected)
           showToast("Goals saved", "Your health goals are updated")
       } catch (err: any) {
@@ -290,17 +295,20 @@ const RateSheet = ({ hasSubmitted, onSubmitted, onClose, showToast }: RateSheetP
           if (!user) return
 
           // Final check before submission to prevent duplicates
-          const { data: existing } = await withTimeout(supabase.from('user_feedback').select('id').eq('user_id', user.id).maybeSingle())
+          const feedbackQuery = await supabase.from('user_feedback').select('id').eq('user_id', user.id).maybeSingle();
+          const { data: existing } = await withTimeout(Promise.resolve(feedbackQuery));
           if (existing) {
               onSubmitted()
               return
           }
 
-          const { error } = await withTimeout(supabase.from('user_feedback').insert({
-              user_id: user.id,
-              rating: starRating,
-              message: feedbackText
-          }))
+          const feedbackPromise = await supabase.from('user_feedback').insert({
+            user_id: user.id,
+            rating: starRating,
+            comment: feedbackText
+          });
+
+          const { error } = await withTimeout(Promise.resolve(feedbackPromise));
 
           if (error) throw error
 
@@ -572,7 +580,8 @@ export default function ProfilePage() {
       const stack = stackRes.data
       let suppCount = 0
       if (stack) {
-          const { count } = await withTimeout(supabase.from('stack_items').select('*', { count: 'exact', head: true }).eq('stack_id', stack.id))
+          const countQuery = await supabase.from('stack_items').select('*', { count: 'exact', head: true }).eq('stack_id', stack.id);
+          const { count } = await withTimeout(Promise.resolve(countQuery));
           suppCount = count || 0
       }
 

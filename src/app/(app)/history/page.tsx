@@ -60,11 +60,13 @@ export default function HistoryPage() {
       const { data: { user } } = await withTimeout(supabase.auth.getUser())
       if (!user) { if (mounted) router.push('/sign-in'); return }
 
-      const { data, error } = await withTimeout(supabase
+      const analysesQuery = await supabase
         .from('analyses')
         .select('*')
         .eq('user_id', user.id)
-        .order('created_at', { ascending: false }))
+        .order('created_at', { ascending: false });
+
+      const { data, error } = await withTimeout(Promise.resolve(analysesQuery));
 
       if (error) throw error
       setAnalyses(data || [])
@@ -135,10 +137,12 @@ export default function HistoryPage() {
   const fetchConflicts = async (analysisId: string) => {
     setIsConflictsLoading(true)
     try {
-      const { data } = await withTimeout(supabase
+      const conflictsQuery = await supabase
           .from('analysis_conflicts')
           .select(`severity, ai_explanation, what_to_do, supp_a:supp_a_id(id, name), supp_b:supp_b_id(id, name)`)
-          .eq('analysis_id', analysisId))
+          .eq('analysis_id', analysisId);
+
+      const { data } = await withTimeout(Promise.resolve(conflictsQuery));
       setConflicts(data || [])
     } catch (err) {
       // Error handled silently for interaction snapshot
