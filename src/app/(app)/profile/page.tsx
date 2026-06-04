@@ -305,7 +305,7 @@ const RateSheet = ({ hasSubmitted, onSubmitted, onClose, showToast }: RateSheetP
           const feedbackPromise = await supabase.from('user_feedback').insert({
             user_id: user.id,
             rating: starRating,
-            comment: feedbackText
+            message: feedbackText
           });
 
           const { error } = await withTimeout(Promise.resolve(feedbackPromise));
