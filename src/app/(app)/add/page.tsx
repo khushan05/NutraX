@@ -103,7 +103,6 @@ export default function AddPage() {
     stackItems, 
     addStackItem,
     updateStackItem,
-    isAnalyzing
   } = useAppStore()
 
   const [supplements, setSupplements] = useState<Supplement[]>([])
@@ -195,7 +194,7 @@ export default function AddPage() {
   const [isSaving, setIsSaving] = useState(false)
 
   const handleSave = async () => {
-    if (!selectedSupp || !stackId || !dosage || isAnalyzing || isSaving) return
+    if (!selectedSupp || !stackId || !dosage || isSaving) return
 
     const doseVal = parseFloat(dosage)
     if (isNaN(doseVal)) return
@@ -454,13 +453,13 @@ export default function AddPage() {
               </div>
 
               <motion.button 
-                whileTap={{ scale: isAnalyzing ? 1 : 0.98 }}
-                whileHover={{ scale: isAnalyzing ? 1 : 1.02 }}
-                disabled={isAnalyzing}
+                whileTap={{ scale: isSaving ? 1 : 0.98 }}
+                whileHover={{ scale: isSaving ? 1 : 1.02 }}
+                disabled={isSaving}
                 onClick={handleSave} 
                 className={cn(
                   "w-full h-14 mt-6 bg-[#7B61FF] text-white rounded-2xl font-bold text-sm shadow-lg shadow-purple-200 flex items-center justify-center gap-2 transition-all overflow-hidden",
-                  isAnalyzing && "opacity-80 cursor-default"
+                  isSaving && "opacity-80 cursor-default"
                 )}
                 style={{ 
                   WebkitTapHighlightColor: "transparent",
@@ -468,7 +467,12 @@ export default function AddPage() {
                   transform: "translateZ(0)"
                 }}
               >
-                {isAnalyzing ? "Processing..." : (existingItem ? "Update Supplement" : "Add to Stack")}
+                {isSaving ? (
+                  <>
+                    <Loader2 size={18} className="animate-spin" />
+                    Saving...
+                  </>
+                ) : (existingItem ? "Update Supplement" : "Add to Stack")}
               </motion.button>
             </motion.div>
           </div>

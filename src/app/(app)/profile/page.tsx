@@ -40,6 +40,10 @@ interface SheetProps {
   footer?: React.ReactNode
 }
 
+const NUTRAX_SHARE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://nutrax-iota.vercel.app"
+const NUTRAX_SHARE_TITLE = "NutraX"
+const NUTRAX_SHARE_TEXT = "Analyze supplement interactions and optimize your stack with NutraX."
+
 const Sheet = ({ title, children, onClose, footer }: SheetProps) => (
   <div className="fixed inset-0 z-[60]">
       <motion.div 
@@ -166,24 +170,32 @@ const HealthGoalsSheet = ({ initialGoals, onSave, onClose, showToast }: HealthGo
   const [selected, setSelected] = useState(initialGoals)
   const [isSaving, setIsSaving] = useState(false)
   const toggle = (g: string) => setSelected(prev => prev.includes(g) ? prev.filter(x => x !== g) : [...prev, g])
-  const saveGoals = async () => {
+  const saveGoals = () => {
+      if (isSaving) return
+      const previousGoals = [...initialGoals]
+      const nextGoals = [...selected]
+      setIsSaving(true)
+      onSave(nextGoals)
+
+      void (async () => {
       try {
-          setIsSaving(true)
           const supabase = createClient()
           const { data: { user } } = await withTimeout(supabase.auth.getUser())
-          if (!user) return
+          if (!user) throw new Error("User not found")
           const updatePromise = await supabase.from('user_profiles').update({
-            health_goals: selected 
+            health_goals: nextGoals
           }).eq('user_id', user.id);
 
-          await withTimeout(Promise.resolve(updatePromise));
-          onSave(selected)
+          const { error } = await withTimeout(Promise.resolve(updatePromise));
+          if (error) throw error
+
           showToast("Goals saved", "Your health goals are updated")
-      } catch (err: any) {
-          showToast("Action failed", err.message || "Could not save health goals", "error")
-      } finally {
-          setIsSaving(false)
+      } catch (err: unknown) {
+          onSave(previousGoals)
+          const message = err instanceof Error ? err.message : "Could not save health goals"
+          showToast("Action failed", message, "error")
       }
+      })()
   }
   return (
       <Sheet 
@@ -617,6 +629,27 @@ export default function ProfilePage() {
     setTimeout(() => setToast(null), 3000)
   }
 
+  const handleShareNutraX = async () => {
+    const shareData = {
+      title: NUTRAX_SHARE_TITLE,
+      text: NUTRAX_SHARE_TEXT,
+      url: NUTRAX_SHARE_URL,
+    }
+
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData)
+        return
+      }
+
+      await navigator.clipboard.writeText(NUTRAX_SHARE_URL)
+      showToast("Link copied to clipboard")
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return
+      showToast("Unable to Share", "Your browser does not support sharing. Please copy the link manually.", "error")
+    }
+  }
+
   return (
     <div className="min-h-screen bg-[#F8F7FF] pb-12 flex justify-center">
       {/* Toast */}
@@ -719,7 +752,19 @@ export default function ProfilePage() {
               <motion.div 
                 key={item.id} 
                 whileTap={{ scale: 0.98 }}
-                onClick={() => item.toggle ? setNotifications(!notifications) : setActiveSheet(item.id)} 
+                onClick={() => {
+                  if (item.toggle) {
+                    setNotifications(!notifications)
+                    return
+                  }
+
+                  if (item.id === 'share') {
+                    void handleShareNutraX()
+                    return
+                  }
+
+                  setActiveSheet(item.id)
+                }} 
                 className="flex items-center gap-3 p-4 border-b border-gray-50 last:border-0 cursor-pointer hover:bg-gray-50 transition-colors overflow-hidden"
                 style={{ 
                   WebkitTapHighlightColor: "transparent",

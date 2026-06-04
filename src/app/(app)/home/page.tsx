@@ -84,8 +84,6 @@ export default function HomePage() {
     isAnalyzing, 
     isLoadingStack: isLoading,
     loadStackAndAnalysis,
-    refreshEntireStackAnalysis,
-    setStackItems,
     removeStackItem,
   } = useAppStore()
 
@@ -105,7 +103,7 @@ export default function HomePage() {
   const [selectedItem, setSelectedItem] = useState<StackItem | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
   useScrollLock(sheetOpen)
-  const [isRemoving, setIsRemoving] = useState(false)
+  const [removingItemId, setRemovingItemId] = useState<string | null>(null)
   const [toast, setToast] = useState<{title: string, subtitle?: string, type: ToastType} | null>(null)
   const [error, setError] = useState(false)
 
@@ -228,11 +226,12 @@ export default function HomePage() {
         {score !== null && stackItems.length > 0 ? (
           <div className="mx-5 mb-6">
             <motion.div
-              onClick={() => { if (!isAnalyzing) router.push('/analysis') }}
-              whileTap={{ scale: isAnalyzing ? 1 : 0.98 }}
+              onClick={() => router.push('/analysis')}
+              whileTap={{ scale: 0.98 }}
               className={cn(
                 "bg-gradient-to-br from-[#7B61FF] to-[#4528D6] rounded-[32px] p-6 text-white relative overflow-hidden shadow-xl shadow-purple-200/30 transition-all",
-                isAnalyzing ? "cursor-default opacity-90" : "cursor-pointer group"
+                "cursor-pointer group",
+                isAnalyzing && "opacity-90"
               )}
               style={{ minHeight: '160px' }}
             >
@@ -263,14 +262,13 @@ export default function HomePage() {
                   </div>
 
                   <button 
-                    disabled={isAnalyzing}
                     className={cn(
                       "bg-white text-[#7B61FF] font-bold text-[12px] px-5 py-2.5 rounded-xl shadow-lg shadow-black/5 flex items-center gap-1.5 transition-all",
                       isAnalyzing && "opacity-80"
                     )}
                   >
-                    {isAnalyzing ? 'Analyzing...' : 'View Analysis'}
-                    {!isAnalyzing && <ChevronRight size={13} />}
+                    {isAnalyzing ? 'Updating...' : 'View Analysis'}
+                    <ChevronRight size={13} />
                   </button>
                 </div>
               </div>
@@ -591,12 +589,11 @@ export default function HomePage() {
                 style={{ paddingBottom: 'calc(32px + env(safe-area-inset-bottom))' }}
               >
                 <button
-                  disabled={isAnalyzing}
+                  disabled={removingItemId === selectedItem.id}
                   onClick={async () => {
-                    if (isAnalyzing) return
-                    setIsRemoving(true)
-
                     const itemToRemove = selectedItem
+                    if (removingItemId === itemToRemove.id) return
+                    setRemovingItemId(itemToRemove.id)
                     setSheetOpen(false)
                     showToast("Removing...", `Updating your stack analysis`, "info")
 
@@ -607,16 +604,16 @@ export default function HomePage() {
                       console.error("REMOVE FAILED:", err);
                       showToast("Unable to Save Changes", "Please check your connection and try again.", "error")
                     } finally {
-                      setIsRemoving(false)
+                      setRemovingItemId((currentId) => currentId === itemToRemove.id ? null : currentId)
                     }
                   }}
                   className={cn(
                     "w-full h-14 bg-red-50 border border-red-100 text-red-500 rounded-2xl font-bold text-sm flex items-center justify-center select-none touch-manipulation active:scale-[0.98] transition-all",
-                    isAnalyzing && "opacity-70 cursor-default"
+                    removingItemId === selectedItem.id && "opacity-70 cursor-default"
                   )}
                   style={{ WebkitTapHighlightColor: "transparent" }}
                 >
-                  {isRemoving ? 'Removing...' : (isAnalyzing ? 'Processing...' : 'Remove from Stack')}
+                  {removingItemId === selectedItem.id ? 'Removing...' : 'Remove from Stack'}
                 </button>
                 </div>            </motion.div>
           </div>

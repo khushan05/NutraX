@@ -92,7 +92,9 @@ export const useAppStore = create<AppStore>((set, get) => ({
     // 3. Update Store
     if (data) {
       set({ stackItems: [...get().stackItems, data as unknown as StackItem] });
-      await get().refreshEntireStackAnalysis();
+      void get().refreshEntireStackAnalysis().catch((err) => {
+        console.error("Background analysis refresh failed:", err);
+      });
     }
   },
 
@@ -116,7 +118,9 @@ export const useAppStore = create<AppStore>((set, get) => ({
     
     // Refresh analysis or clear if < 2
     if (get().stackItems.length >= 2) {
-      await get().refreshEntireStackAnalysis();
+      void get().refreshEntireStackAnalysis().catch((err) => {
+        console.error("Background analysis refresh failed:", err);
+      });
     } else {
       set({ latestAnalysis: null });
     }
@@ -146,7 +150,9 @@ export const useAppStore = create<AppStore>((set, get) => ({
       )
     });
     
-    await get().refreshEntireStackAnalysis();
+    void get().refreshEntireStackAnalysis().catch((err) => {
+      console.error("Background analysis refresh failed:", err);
+    });
   },
 
   loadStackAndAnalysis: async () => {
