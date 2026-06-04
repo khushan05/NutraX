@@ -35,11 +35,11 @@ interface AppStore {
   
   // Actions
   setStackItems: (items: StackItem[]) => void;
-  addStackItem: (item: Omit<StackItem, 'id'>) => Promise<void>;
-  removeStackItem: (itemId: string) => Promise<void>;
-  updateStackItem: (itemId: string, updates: Partial<Pick<StackItem, 'dosage_mg' | 'timing'>>) => Promise<void>;
-  loadStackAndAnalysis: () => Promise<void>;
-  refreshEntireStackAnalysis: () => Promise<void>;
+  addStackItem: (item: Omit<StackItem, 'id'>, userId: string) => Promise<void>;
+  removeStackItem: (itemId: string, userId: string) => Promise<void>;
+  updateStackItem: (itemId: string, updates: Partial<Pick<StackItem, 'dosage_mg' | 'timing'>>, userId: string) => Promise<void>;
+  loadStackAndAnalysis: (userId: string) => Promise<void>;
+  refreshEntireStackAnalysis: (userId: string) => Promise<void>;
 }
 
 export const useAppStore = create<AppStore>((set, get) => ({
@@ -52,20 +52,17 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   setStackItems: (items) => set({ stackItems: items }),
 
-  addStackItem: async (itemData) => {
+  addStackItem: async (itemData, userId) => {
     const supabase = createBrowserClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
     );
     
     // 1. Get current active stack
-    const { data: { user } } = await withTimeout(supabase.auth.getUser());
-    if (!user) throw new Error("User not found");
-
     const stackQuery = await supabase
       .from('user_stacks')
       .select('id')
-      .eq('user_id', user.id)
+      .eq('user_id', userId)
       .eq('is_active', true)
       .single();
 
@@ -92,13 +89,13 @@ export const useAppStore = create<AppStore>((set, get) => ({
     // 3. Update Store
     if (data) {
       set({ stackItems: [...get().stackItems, data as unknown as StackItem] });
-      void get().refreshEntireStackAnalysis().catch((err) => {
+      void get().refreshEntireStackAnalysis(userId).catch((err) => {
         console.error("Background analysis refresh failed:", err);
       });
     }
   },
 
-  removeStackItem: async (itemId) => {
+  removeStackItem: async (itemId, userId) => {
     const supabase = createBrowserClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -118,7 +115,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
     
     // Refresh analysis or clear if < 2
     if (get().stackItems.length >= 2) {
-      void get().refreshEntireStackAnalysis().catch((err) => {
+      void get().refreshEntireStackAnalysis(userId).catch((err) => {
         console.error("Background analysis refresh failed:", err);
       });
     } else {
@@ -126,7 +123,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
     }
   },
 
-  updateStackItem: async (itemId, updates) => {
+  updateStackItem: async (itemId, updates, userId) => {
     const supabase = createBrowserClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -150,12 +147,12 @@ export const useAppStore = create<AppStore>((set, get) => ({
       )
     });
     
-    void get().refreshEntireStackAnalysis().catch((err) => {
+    void get().refreshEntireStackAnalysis(userId).catch((err) => {
       console.error("Background analysis refresh failed:", err);
     });
   },
 
-  loadStackAndAnalysis: async () => {
+  loadStackAndAnalysis: async (userId) => {
     // Only show skeleton if stack is currently empty
     if (get().stackItems.length === 0) {
       set({ isLoadingStack: true });
@@ -167,28 +164,25 @@ export const useAppStore = create<AppStore>((set, get) => ({
     );
 
     try {
-      const { data: { user } } = await withTimeout(supabase.auth.getUser());
-      if (!user) return;
-
       // Parallelize stack, analysis head, and history count queries
       const [stackRes, analysisRes, historyRes] = await withTimeout(Promise.all([
         supabase
           .from('user_stacks')
           .select('id')
-          .eq('user_id', user.id)
+          .eq('user_id', userId)
           .eq('is_active', true)
           .maybeSingle(),
         supabase
           .from('analyses')
           .select('*')
-          .eq('user_id', user.id)
+          .eq('user_id', userId)
           .order('created_at', { ascending: false })
           .limit(1)
           .maybeSingle(),
         supabase
           .from('analyses')
           .select('id', { count: 'exact', head: true })
-          .eq('user_id', user.id)
+          .eq('user_id', userId)
       ]));
 
       const stack = stackRes.data;
@@ -262,7 +256,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
     }
   },
 
-  refreshEntireStackAnalysis: async () => {
+  refreshEntireStackAnalysis: async (userId) => {
     const { stackItems, analysisRequestId } = get();
     const currentRequestId = analysisRequestId + 1;
     
@@ -282,13 +276,10 @@ export const useAppStore = create<AppStore>((set, get) => ({
     );
 
     try {
-      const { data: { user } } = await withTimeout(supabase.auth.getUser());
-      if (!user) return;
-
       const stackQuery = await supabase
         .from('user_stacks')
         .select('id')
-        .eq('user_id', user.id)
+        .eq('user_id', userId)
         .eq('is_active', true)
         .single();
 
@@ -296,7 +287,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
       if (!stack) return;
 
-      const result = await withTimeout(runAnalysis(user.id, stack.id, stackItems), 15000);
+      const result = await withTimeout(runAnalysis(userId, stack.id, stackItems), 15000);
       
       // Sequencing Check: Only update if this is still the latest request
       if (get().analysisRequestId === currentRequestId) {
@@ -306,7 +297,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
         const { count } = await supabase
           .from('analyses')
           .select('id', { count: 'exact', head: true })
-          .eq('user_id', user.id);
+          .eq('user_id', userId);
         set({ historyCount: count || 0 });
       }
 

@@ -21,6 +21,7 @@ import ConflictSheet from "@/components/shared/conflict-sheet"
 import { Toast, ToastType } from "@/components/shared/toast"
 import { useAppStore } from "@/stores/app-store"
 import { useScrollLock } from "@/hooks/use-scroll-lock"
+import { useUser } from "@/hooks/use-user"
 import { SkeletonCard, SkeletonText } from "@/components/ui/skeleton"
 import { ErrorState } from "@/components/shared/error-state"
 
@@ -39,6 +40,7 @@ type Conflict = {
 export default function InsightsPage() {
   const router = useRouter()
   const pathname = usePathname()
+  const { user } = useUser()
   
   const { 
     stackItems, 
@@ -60,8 +62,10 @@ export default function InsightsPage() {
   const [error, setError] = useState(false)
 
   useEffect(() => {
-    loadStackAndAnalysis().catch(() => setError(true))
-  }, [loadStackAndAnalysis])
+    if (user) {
+      loadStackAndAnalysis(user.id).catch(() => setError(true))
+    }
+  }, [loadStackAndAnalysis, user])
 
   const showToast = (title: string, subtitle?: string, type: ToastType = 'success') => {
     setToast({ title, subtitle, type })
@@ -268,7 +272,7 @@ export default function InsightsPage() {
         </AnimatePresence>
 
         {/* BOTTOM NAV */}
-        <nav className="fixed bottom-0 w-full max-w-[430px] bg-white/95 backdrop-blur-sm border-t border-gray-100 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] px-4 py-3 flex justify-around items-center z-50" style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}>
+        <nav className="fixed bottom-0 w-full max-w-[430px] bg-white border-t border-gray-100 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] px-4 py-3 flex justify-around items-center z-50" style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}>
             {[ 
               { icon: LayoutDashboard, label: 'Home', path: '/home' }, 
               { icon: Plus, label: '', path: '/add', special: true }, 
@@ -282,21 +286,18 @@ export default function InsightsPage() {
                   key={tab.path} 
                   href={tab.path} 
                   prefetch={true}
-                  className={cn(
-                    "flex flex-col items-center gap-1 transition-colors",
-                    isActive ? "text-[#7B61FF]" : "text-[#9CA3AF]"
-                  )}
+                  className={cn("flex flex-col items-center gap-1 transition-colors", isActive ? 'text-[#7B61FF]' : 'text-[#9CA3AF]')}
                 >
                   {tab.special ? (
                     <motion.div 
                       whileTap={{ scale: 0.98 }}
-                      className="w-14 h-14 bg-[#7B61FF] rounded-full shadow-lg flex items-center justify-center transition-transform"
+                      className="w-14 h-14 bg-[#7B61FF] rounded-full shadow-lg flex items-center justify-center active:scale-95 transition-transform"
                     >
                       <Plus size={24} color="white" />
                     </motion.div>
                   ) : (
                     <motion.div 
-                      whileTap={{ scale: 0.98 }}
+                      whileTap={{ scale: 0.92 }}
                       className="flex flex-col items-center gap-1"
                     >
                       <tab.icon size={22} />

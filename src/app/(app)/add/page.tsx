@@ -24,6 +24,7 @@ import { cn, withTimeout } from "@/lib/utils"
 import { Toast, ToastType } from "@/components/shared/toast"
 import { useAppStore } from "@/stores/app-store"
 import { useScrollLock } from "@/hooks/use-scroll-lock"
+import { useUser } from "@/hooks/use-user"
 
 const categories = ['All', 'Vitamin', 'Mineral', 'Herb', 'Omega', 'Protein', 'Probiotic', 'Amino']
 
@@ -98,6 +99,7 @@ export default function AddPage() {
   const router = useRouter()
   const pathname = usePathname()
   const supabase = useMemo(() => createClient(), [])
+  const { user } = useUser()
   
   const { 
     stackItems, 
@@ -194,7 +196,7 @@ export default function AddPage() {
   const [isSaving, setIsSaving] = useState(false)
 
   const handleSave = async () => {
-    if (!selectedSupp || !stackId || !dosage || isSaving) return
+    if (!selectedSupp || !stackId || !dosage || isSaving || !user) return
 
     const doseVal = parseFloat(dosage)
     if (isNaN(doseVal)) return
@@ -205,10 +207,10 @@ export default function AddPage() {
         // UPDATE FLOW
         setSheetOpen(false)
         showToast("Updating...", `Saving changes for ${selectedSupp.name}`, "info")
-        await withTimeout(updateStackItem(existingItem.id, {
+        await updateStackItem(existingItem.id, {
           dosage_mg: doseVal,
           timing: timing
-        }))
+        }, user.id)
         showToast("Supplement updated", `${selectedSupp.name} has been updated`)
         setSelectedSupp(null)
       } else {
@@ -216,12 +218,12 @@ export default function AddPage() {
         setSheetOpen(false)
         showToast("Adding...", `Adding ${selectedSupp.name} to stack`, "info")
 
-        await withTimeout(addStackItem({
+        await addStackItem({
           supplement_id: selectedSupp.id,
           dosage_mg: doseVal,
           timing: timing,
           supplements_master: selectedSupp
-        }))
+        }, user.id)
 
         showToast("Supplement added", `${selectedSupp.name} is now in your stack`)
         setSelectedSupp(null)
@@ -538,12 +540,9 @@ export default function AddPage() {
                 whileHover={{ scale: 1.02 }}
                 disabled={isRequesting}
                 onClick={async () => {
-                  if (!requestName.trim() || isRequesting) return
+                  if (!requestName.trim() || isRequesting || !user) return
                   setIsRequesting(true)
                   try {
-                    const { data: { user } } = await withTimeout(supabase.auth.getUser())
-                    if (!user) return
-                    
                     const insertResult = await supabase
                       .from('supplement_requests')
                       .insert({

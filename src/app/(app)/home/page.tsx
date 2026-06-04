@@ -25,6 +25,7 @@ import { cn, getVitaImage, formatTiming, withTimeout } from "@/lib/utils"
 import { Toast, ToastType } from "@/components/shared/toast"
 import { useAppStore } from "@/stores/app-store"
 import { useScrollLock } from "@/hooks/use-scroll-lock"
+import { useUser } from "@/hooks/use-user"
 import { SkeletonCard, SkeletonText } from "@/components/ui/skeleton"
 import { ErrorState } from "@/components/shared/error-state"
 
@@ -77,6 +78,7 @@ export default function HomePage() {
   const router = useRouter()
   const pathname = usePathname()
   const supabase = useMemo(() => createClient(), [])
+  const { user } = useUser()
   
   const { 
     stackItems, 
@@ -117,20 +119,15 @@ export default function HomePage() {
   }, [])
 
   useEffect(() => {
-    if (mounted) {
+    if (mounted && user) {
       const initPage = async () => {
         try {
-          // Remove component-level withTimeout as loadStackAndAnalysis already has internal timeouts
           await Promise.all([
-            loadStackAndAnalysis(),
+            loadStackAndAnalysis(user.id),
             (async () => {
-              const { data: { user }, error: userError } = await withTimeout(supabase.auth.getUser())
-              if (userError) throw userError
-              if (user) {
-                const fullName = user.user_metadata?.full_name || user.email?.split('@')[0] || 'User'
-                setUserName(fullName)
-                setUserInitial(fullName.charAt(0).toUpperCase())
-              }
+              const fullName = user.user_metadata?.full_name || user.email?.split('@')[0] || 'User'
+              setUserName(fullName)
+              setUserInitial(fullName.charAt(0).toUpperCase())
             })()
           ])
         } catch (err: any) {
@@ -144,7 +141,7 @@ export default function HomePage() {
       
       initPage()
     }
-  }, [mounted, loadStackAndAnalysis, supabase, stackItems.length])
+  }, [mounted, user, loadStackAndAnalysis])
 
 
   const getConflictBadge = (name: string) => {
@@ -592,13 +589,13 @@ export default function HomePage() {
                   disabled={removingItemId === selectedItem.id}
                   onClick={async () => {
                     const itemToRemove = selectedItem
-                    if (removingItemId === itemToRemove.id) return
+                    if (removingItemId === itemToRemove.id || !user) return
                     setRemovingItemId(itemToRemove.id)
                     setSheetOpen(false)
                     showToast("Removing...", `Updating your stack analysis`, "info")
 
                     try {
-                      await removeStackItem(itemToRemove.id)
+                      await removeStackItem(itemToRemove.id, user.id)
                       showToast("Removed", `${itemToRemove.supplements_master.name} removed from stack`)
                     } catch (err) {
                       console.error("REMOVE FAILED:", err);

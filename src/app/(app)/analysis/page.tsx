@@ -17,6 +17,7 @@ import { ErrorState } from "@/components/shared/error-state"
 import { SkeletonCard, SkeletonText } from "@/components/ui/skeleton"
 import { useAppStore } from "@/stores/app-store"
 import { useScrollLock } from "@/hooks/use-scroll-lock"
+import { useUser } from "@/hooks/use-user"
 import type { ConflictResult } from "@/lib/analysis/engine"
 
 ChartJS.register(ArcElement, Tooltip, Legend)
@@ -33,6 +34,7 @@ const getGradeLabel = (grade: string | null) => {
 export default function AnalysisPage() {
   const router = useRouter()
   const pathname = usePathname()
+  const { user } = useUser()
   
   const { 
     stackItems, 
@@ -52,10 +54,12 @@ export default function AnalysisPage() {
   const [error, setError] = useState(false)
 
   useEffect(() => {
-    loadStackAndAnalysis().catch(() => {
-      setError(true)
-    })
-  }, [loadStackAndAnalysis])
+    if (user) {
+      loadStackAndAnalysis(user.id).catch(() => {
+        setError(true)
+      })
+    }
+  }, [loadStackAndAnalysis, user])
 
   if (error) return <div className="max-w-[430px] mx-auto p-5"><ErrorState /></div>
 
@@ -466,7 +470,7 @@ export default function AnalysisPage() {
 
                 {activePairSheet === 'watch' && (
                   <>
-                    <div className="flex items-center gap-4 mb-6">
+                    <div className="flex items-center gap-6 mb-6">
                       <div className="w-11 h-11 bg-[#FEF3C7] rounded-xl flex items-center justify-center">
                         <AlertCircle className="text-[#92400E]" size={22} />
                       </div>
