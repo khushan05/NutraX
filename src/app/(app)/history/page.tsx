@@ -22,7 +22,7 @@ import {
 import { createClient } from "@/lib/supabase/client"
 import { ScoreTrendChart } from "@/components/shared/score-trend-chart"
 import { Card } from "@/components/ui/card"
-import { cn, getVitaImage } from "@/lib/utils"
+import { cn, getVitaImage, withTimeout } from "@/lib/utils"
 import { Toast, ToastType } from "@/components/shared/toast"
 import { SkeletonCard, SkeletonText } from "@/components/ui/skeleton"
 import { ErrorState } from "@/components/shared/error-state"
@@ -51,26 +51,33 @@ export default function HistoryPage() {
   }, [])
 
   const loadHistory = useCallback(async () => {
-    setIsLoading(true)
+    // Only show loading if history is currently empty
+    if (analyses.length === 0) {
+      setIsLoading(true)
+    }
     setError(false)
     try {
-      const { data: { user } } = await supabase.auth.getUser()
+      const { data: { user } } = await withTimeout(supabase.auth.getUser())
       if (!user) { if (mounted) router.push('/sign-in'); return }
 
-      const { data, error } = await supabase
+      const { data, error } = await withTimeout(supabase
         .from('analyses')
         .select('*')
         .eq('user_id', user.id)
-        .order('created_at', { ascending: false })
+        .order('created_at', { ascending: false }))
 
       if (error) throw error
       setAnalyses(data || [])
-    } catch (err) {
-      setError(true)
+    } catch (err: any) {
+      if (analyses.length === 0) {
+        setError(true)
+      } else {
+        showToast("Sync failed", err.message || "Please check your connection", "error")
+      }
     } finally {
       setIsLoading(false)
     }
-  }, [supabase, router, mounted])
+  }, [supabase, router, mounted, analyses.length])
 
   useEffect(() => {
     if (mounted) loadHistory()
@@ -83,18 +90,27 @@ export default function HistoryPage() {
 
   const handleDelete = async () => {
     if (!selectedRecord) return
-    setIsDeleting(true)
+    
+    // Store previous state for rollback
+    const previousAnalyses = [...analyses]
+    const recordToDelete = selectedRecord
+    
+    // Optimistic Update
+    setAnalyses(prev => prev.filter(a => a.id !== recordToDelete.id))
+    setSelectedRecord(null)
+    setShowDeleteConfirm(false)
+    showToast("Deleting record...", "Cleaning up data", "info")
+
     try {
-      await supabase.from('analysis_conflicts').delete().eq('analysis_id', selectedRecord.id)
-      await supabase.from('analyses').delete().eq('id', selectedRecord.id)
-      setAnalyses(prev => prev.filter(a => a.id !== selectedRecord.id))
+      await withTimeout(Promise.all([
+        supabase.from('analysis_conflicts').delete().eq('analysis_id', recordToDelete.id),
+        supabase.from('analyses').delete().eq('id', recordToDelete.id)
+      ]))
       showToast("Record deleted", "The analysis has been removed")
-      setSelectedRecord(null)
-      setShowDeleteConfirm(false)
-    } catch (err) {
-      showToast("Action failed", "Could not delete the record", "error")
-    } finally {
-      setIsDeleting(false)
+    } catch (err: any) {
+      // Rollback
+      setAnalyses(previousAnalyses)
+      showToast("Unable to Save Changes", "Please check your connection and try again.", "error")
     }
   }
 
@@ -119,10 +135,10 @@ export default function HistoryPage() {
   const fetchConflicts = async (analysisId: string) => {
     setIsConflictsLoading(true)
     try {
-      const { data } = await supabase
+      const { data } = await withTimeout(supabase
           .from('analysis_conflicts')
           .select(`severity, ai_explanation, what_to_do, supp_a:supp_a_id(id, name), supp_b:supp_b_id(id, name)`)
-          .eq('analysis_id', analysisId)
+          .eq('analysis_id', analysisId))
       setConflicts(data || [])
     } catch (err) {
       // Error handled silently for interaction snapshot

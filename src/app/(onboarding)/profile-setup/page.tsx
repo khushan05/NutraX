@@ -154,7 +154,7 @@ export default function ProfileSetupPage() {
       router.push('/home')
     } catch (error) {
       const err = error as Error
-      showToast("Error", err.message || "Something went wrong. Please try again.", "error")
+      showToast("Unable to Save Profile", "Please check your connection and try again.", "error")
     } finally {
       setLoading(false)
     }

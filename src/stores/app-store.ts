@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import { createBrowserClient } from '@supabase/ssr'
 import { AnalysisResult, StackItem, runAnalysis } from "@/lib/analysis/engine";
+import { withTimeout } from "@/lib/utils";
 
 type RelatedSupplement = {
   id?: string
@@ -57,20 +58,20 @@ export const useAppStore = create<AppStore>((set, get) => ({
     );
     
     // 1. Get current active stack
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { user } } = await withTimeout(supabase.auth.getUser());
     if (!user) throw new Error("User not found");
 
-    const { data: stack } = await supabase
+    const { data: stack } = await withTimeout(supabase
       .from('user_stacks')
       .select('id')
       .eq('user_id', user.id)
       .eq('is_active', true)
-      .single();
+      .single());
 
     if (!stack) throw new Error("No active stack");
 
     // 2. Perform Insert
-    const { data, error } = await supabase
+    const { data, error } = await withTimeout(supabase
       .from('stack_items')
       .insert({
         stack_id: stack.id,
@@ -79,7 +80,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
         timing: itemData.timing
       })
       .select(`id, supplement_id, dosage_mg, timing, supplements_master(id, name, category, max_safe_dose_mg)`)
-      .single();
+      .single());
 
     if (error) throw error;
 
@@ -96,10 +97,10 @@ export const useAppStore = create<AppStore>((set, get) => ({
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
     );
 
-    const { error } = await supabase
+    const { error } = await withTimeout(supabase
       .from('stack_items')
       .delete()
-      .eq('id', itemId);
+      .eq('id', itemId));
 
     if (error) throw error;
 
@@ -120,10 +121,10 @@ export const useAppStore = create<AppStore>((set, get) => ({
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
     );
     
-    const response = await supabase
+    const response = await withTimeout(supabase
       .from('stack_items')
       .update(updates)
-      .eq('id', itemId);
+      .eq('id', itemId));
 
     if (response.error) {
       console.error("UPDATE STACK ITEM - ERROR:", response.error);
@@ -140,18 +141,22 @@ export const useAppStore = create<AppStore>((set, get) => ({
   },
 
   loadStackAndAnalysis: async () => {
-    set({ isLoadingStack: true });
+    // Only show skeleton if stack is currently empty
+    if (get().stackItems.length === 0) {
+      set({ isLoadingStack: true });
+    }
+
     const supabase = createBrowserClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
     );
 
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { user } } = await withTimeout(supabase.auth.getUser());
       if (!user) return;
 
       // Parallelize stack, analysis head, and history count queries
-      const [stackRes, analysisRes, historyRes] = await Promise.all([
+      const [stackRes, analysisRes, historyRes] = await withTimeout(Promise.all([
         supabase
           .from('user_stacks')
           .select('id')
@@ -169,7 +174,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
           .from('analyses')
           .select('id', { count: 'exact', head: true })
           .eq('user_id', user.id)
-      ]);
+      ]));
 
       const stack = stackRes.data;
       const analysis = analysisRes.data;
@@ -262,19 +267,19 @@ export const useAppStore = create<AppStore>((set, get) => ({
     );
 
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { user } } = await withTimeout(supabase.auth.getUser());
       if (!user) return;
 
-      const { data: stack } = await supabase
+      const { data: stack } = await withTimeout(supabase
         .from('user_stacks')
         .select('id')
         .eq('user_id', user.id)
         .eq('is_active', true)
-        .single();
+        .single());
 
       if (!stack) return;
 
-      const result = await runAnalysis(user.id, stack.id, stackItems);
+      const result = await withTimeout(runAnalysis(user.id, stack.id, stackItems), 15000);
       
       // Sequencing Check: Only update if this is still the latest request
       if (get().analysisRequestId === currentRequestId) {

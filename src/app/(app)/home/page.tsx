@@ -21,7 +21,7 @@ import {
 } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { Card } from "@/components/ui/card"
-import { cn, getVitaImage, formatTiming } from "@/lib/utils"
+import { cn, getVitaImage, formatTiming, withTimeout } from "@/lib/utils"
 import { Toast, ToastType } from "@/components/shared/toast"
 import { useAppStore } from "@/stores/app-store"
 import { useScrollLock } from "@/hooks/use-scroll-lock"
@@ -122,10 +122,11 @@ export default function HomePage() {
     if (mounted) {
       const initPage = async () => {
         try {
+          // Remove component-level withTimeout as loadStackAndAnalysis already has internal timeouts
           await Promise.all([
             loadStackAndAnalysis(),
             (async () => {
-              const { data: { user }, error: userError } = await supabase.auth.getUser()
+              const { data: { user }, error: userError } = await withTimeout(supabase.auth.getUser())
               if (userError) throw userError
               if (user) {
                 const fullName = user.user_metadata?.full_name || user.email?.split('@')[0] || 'User'
@@ -134,14 +135,18 @@ export default function HomePage() {
               }
             })()
           ])
-        } catch (err) {
-          setError(true)
+        } catch (err: any) {
+          // Only show full-page error if we have no existing stack data to display
+          if (stackItems.length === 0) {
+            setError(true)
+          }
+          showToast("Unable to Sync Latest Data", "Your existing data is still available. Check your connection and refresh the app to get the latest updates.", "error")
         }
       }
       
       initPage()
     }
-  }, [mounted, loadStackAndAnalysis, supabase])
+  }, [mounted, loadStackAndAnalysis, supabase, stackItems.length])
 
 
   const getConflictBadge = (name: string) => {
@@ -600,7 +605,7 @@ export default function HomePage() {
                       showToast("Removed", `${itemToRemove.supplements_master.name} removed from stack`)
                     } catch (err) {
                       console.error("REMOVE FAILED:", err);
-                      showToast("Action failed", `Could not remove ${itemToRemove.supplements_master.name}`, "error")
+                      showToast("Unable to Save Changes", "Please check your connection and try again.", "error")
                     } finally {
                       setIsRemoving(false)
                     }

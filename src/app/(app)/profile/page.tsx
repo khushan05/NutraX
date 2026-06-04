@@ -10,12 +10,12 @@ import * as z from "zod"
 import { 
   Bell, ChevronRight, LogOut, Shield, HelpCircle, 
   Star, Share2, LayoutDashboard, Plus, BarChart3, Clock, X, Check, Mail, ChevronDown,
-  Sparkles, Zap, ShieldCheck, PieChart
+  Sparkles, Zap, ShieldCheck, PieChart, Loader2
 } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { checkWaitlistStatus, joinWaitlist, WaitlistStatus } from "@/lib/waitlist"
 import { Toast, ToastType } from "@/components/shared/toast"
-import { cn } from "@/lib/utils"
+import { cn, withTimeout } from "@/lib/utils"
 import { SkeletonCard, SkeletonText } from "@/components/ui/skeleton"
 import { ErrorState } from "@/components/shared/error-state"
 
@@ -92,18 +92,22 @@ interface EditProfileSheetProps {
 }
 
 const EditProfileSheet = ({ initialName, email, onSave, onClose, showToast }: EditProfileSheetProps) => {
+  const [isSaving, setIsSaving] = useState(false)
   const { register, handleSubmit, formState: { errors } } = useForm<EditProfileFormValues>({
       resolver: zodResolver(profileSchema),
       defaultValues: { name: initialName, email }
   })
   const onSubmit = async (data: EditProfileFormValues) => {
       try {
+          setIsSaving(true)
           const supabase = createClient()
-          await supabase.auth.updateUser({ data: { full_name: data.name } })
+          await withTimeout(supabase.auth.updateUser({ data: { full_name: data.name } }))
           onSave(data.name)
           showToast("Profile updated", "Your changes have been saved")
-      } catch {
-          showToast("Update failed", "Could not save profile changes", "error")
+      } catch (err: any) {
+          showToast("Update failed", err.message || "Could not save profile changes", "error")
+      } finally {
+          setIsSaving(false)
       }
   }
   return (
@@ -115,13 +119,19 @@ const EditProfileSheet = ({ initialName, email, onSave, onClose, showToast }: Ed
             <motion.button 
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
+              disabled={isSaving}
               form="edit-profile-form" 
               type="submit" 
-              className="w-full h-14 bg-[#7B61FF] text-white rounded-2xl font-bold shadow-lg shadow-purple-100 transition-all"
+              className="w-full h-14 bg-[#7B61FF] text-white rounded-2xl font-bold shadow-lg shadow-purple-100 transition-all flex items-center justify-center gap-2 disabled:opacity-70"
             >
-              Save Changes
+              {isSaving ? (
+                <>
+                  <Loader2 size={18} className="animate-spin" />
+                  Saving...
+                </>
+              ) : "Save Changes"}
             </motion.button>
-            <button type="button" onClick={onClose} className="w-full py-2 text-[11px] font-bold text-[#9CA3AF] uppercase tracking-widest">
+            <button type="button" disabled={isSaving} onClick={onClose} className="w-full py-2 text-[11px] font-bold text-[#9CA3AF] uppercase tracking-widest disabled:opacity-50">
               Cancel
             </button>
           </div>
@@ -152,17 +162,21 @@ interface HealthGoalsSheetProps {
 const HealthGoalsSheet = ({ initialGoals, onSave, onClose, showToast }: HealthGoalsSheetProps) => {
   const allGoals = ['Energy', 'Fitness', 'Sleep', 'Focus', 'Hydration', 'Bone Health']
   const [selected, setSelected] = useState(initialGoals)
+  const [isSaving, setIsSaving] = useState(false)
   const toggle = (g: string) => setSelected(prev => prev.includes(g) ? prev.filter(x => x !== g) : [...prev, g])
   const saveGoals = async () => {
       try {
+          setIsSaving(true)
           const supabase = createClient()
-          const { data: { user } } = await supabase.auth.getUser()
+          const { data: { user } } = await withTimeout(supabase.auth.getUser())
           if (!user) return
-          await supabase.from('user_profiles').update({ health_goals: selected }).eq('user_id', user.id)
+          await withTimeout(supabase.from('user_profiles').update({ health_goals: selected }).eq('user_id', user.id))
           onSave(selected)
           showToast("Goals saved", "Your health goals are updated")
-      } catch {
-          showToast("Action failed", "Could not save health goals", "error")
+      } catch (err: any) {
+          showToast("Action failed", err.message || "Could not save health goals", "error")
+      } finally {
+          setIsSaving(false)
       }
   }
   return (
@@ -173,10 +187,16 @@ const HealthGoalsSheet = ({ initialGoals, onSave, onClose, showToast }: HealthGo
           <motion.button 
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
+            disabled={isSaving}
             onClick={saveGoals} 
-            className="w-full h-14 bg-[#7B61FF] text-white rounded-2xl font-bold shadow-lg shadow-purple-100 transition-all"
+            className="w-full h-14 bg-[#7B61FF] text-white rounded-2xl font-bold shadow-lg shadow-purple-100 transition-all flex items-center justify-center gap-2 disabled:opacity-70"
           >
-            Save Goals
+            {isSaving ? (
+              <>
+                <Loader2 size={18} className="animate-spin" />
+                Saving...
+              </>
+            ) : "Save Goals"}
           </motion.button>
         }
       >
@@ -249,77 +269,130 @@ const HelpSheet = ({ onClose }: HelpSheetProps) => {
 }
 
 interface RateSheetProps {
+  hasSubmitted: boolean
+  onSubmitted: () => void
   onClose: () => void
   showToast: (title: string, subtitle?: string, type?: ToastType) => void
 }
 
-const RateSheet = ({ onClose, showToast }: RateSheetProps) => {
+const RateSheet = ({ hasSubmitted, onSubmitted, onClose, showToast }: RateSheetProps) => {
   const [starRating, setStarRating] = useState(0)
   const [feedbackText, setFeedbackText] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   const submitFeedback = async () => {
+      if (hasSubmitted) return
+      
       try {
+          setIsSubmitting(true)
           const supabase = createClient()
-          const { data: { user } } = await supabase.auth.getUser()
+          const { data: { user } } = await withTimeout(supabase.auth.getUser())
           if (!user) return
-          
-          const { error } = await supabase.from('user_feedback').insert({
+
+          // Final check before submission to prevent duplicates
+          const { data: existing } = await withTimeout(supabase.from('user_feedback').select('id').eq('user_id', user.id).maybeSingle())
+          if (existing) {
+              onSubmitted()
+              return
+          }
+
+          const { error } = await withTimeout(supabase.from('user_feedback').insert({
               user_id: user.id,
               rating: starRating,
               message: feedbackText
-          })
+          }))
 
           if (error) throw error
 
           showToast("Feedback sent", "Thank you for your review")
+          onSubmitted()
           setStarRating(0)
           setFeedbackText('')
-          onClose()
-      } catch {
-          showToast("Action failed", "Please try again later", "error")
+      } catch (err: any) {
+          showToast("Action failed", err.message || "Please try again later", "error")
+      } finally {
+          setIsSubmitting(false)
       }
   }
 
   return (
       <Sheet 
-        title="Enjoying NutraX?" 
+        title={hasSubmitted ? "" : "Enjoying NutraX?"} 
         onClose={onClose}
         footer={
-          starRating > 0 && (
+          hasSubmitted ? (
             <motion.button 
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
-              onClick={submitFeedback} 
+              onClick={onClose} 
               className="w-full h-14 bg-[#7B61FF] text-white rounded-2xl font-bold shadow-lg shadow-purple-100 transition-all"
             >
-              {starRating >= 4 ? "Submit Review" : "Send Feedback"}
+              Done
+            </motion.button>
+          ) : starRating > 0 && (
+            <motion.button 
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              onClick={submitFeedback}
+              disabled={isSubmitting}
+              className="w-full h-14 bg-[#7B61FF] text-white rounded-2xl font-bold shadow-lg shadow-purple-100 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 size={18} className="animate-spin" />
+                  Sending...
+                </>
+              ) : (starRating >= 4 ? "Submit Review" : "Send Feedback")}
             </motion.button>
           )
         }
       >
-          <div className="flex justify-center gap-3 mb-8 pt-4">
-              {[1,2,3,4,5].map(s => (
-                <Star 
-                  key={s} 
-                  onClick={() => setStarRating(s)} 
-                  size={32}
-                  className={cn(
-                    "cursor-pointer transition-all active:scale-90",
-                    s <= starRating ? 'fill-[#F59E0B] text-[#F59E0B] scale-110' : 'text-gray-200'
-                  )} 
-                />
-              ))}
-          </div>
-          {starRating > 0 && (
-              <div className="flex flex-col gap-4">
-                  <textarea 
-                      value={feedbackText}
-                      onChange={(e) => setFeedbackText(e.target.value)}
-                      className="w-full p-4 border border-gray-100 rounded-2xl bg-gray-50/50 focus:outline-none focus:border-[#7B61FF] transition-colors text-sm font-medium" 
-                      placeholder="Share your experience with NutraX (optional)" 
-                      rows={4}
-                  />
+          {hasSubmitted ? (
+            <div className="flex flex-col items-center text-center py-6">
+              <div className="w-20 h-20 bg-green-50 rounded-3xl flex items-center justify-center mb-6">
+                <Check size={40} className="text-green-500" />
               </div>
+              <h3 className="text-xl font-bold text-[#0F1117] mb-2">Thanks for Your Feedback</h3>
+              <p className="text-sm text-[#6B7280] leading-relaxed mb-8 px-4">
+                Your review has already been submitted.<br />
+                We appreciate you helping improve NutraX.
+              </p>
+              <div className="w-full p-6 bg-gray-50/50 rounded-[24px] border border-gray-100/50">
+                <p className="text-xs font-bold text-[#9CA3AF] uppercase tracking-widest mb-3">Need help or want to report an issue?</p>
+                <a href="mailto:nutrax.support@gmail.com" className="text-sm font-bold text-[#7B61FF] hover:underline">nutrax.support@gmail.com</a>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="flex justify-center gap-3 mb-8 pt-4">
+                  {[1,2,3,4,5].map(s => (
+                    <Star 
+                      key={s} 
+                      onClick={() => setStarRating(s)} 
+                      size={32}
+                      className={cn(
+                        "cursor-pointer transition-all active:scale-90",
+                        s <= starRating ? 'fill-[#F59E0B] text-[#F59E0B] scale-110' : 'text-gray-200'
+                      )} 
+                    />
+                  ))}
+              </div>
+              {starRating > 0 && (
+                  <motion.div 
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="flex flex-col gap-4"
+                  >
+                      <textarea 
+                          value={feedbackText}
+                          onChange={(e) => setFeedbackText(e.target.value)}
+                          className="w-full p-4 border border-gray-100 rounded-2xl bg-gray-50/50 focus:outline-none focus:border-[#7B61FF] transition-colors text-sm font-medium resize-none" 
+                          placeholder="Share your experience with NutraX (optional)" 
+                          rows={4}
+                      />
+                  </motion.div>
+              )}
+            </>
           )}
       </Sheet>
   )
@@ -344,7 +417,7 @@ const WaitlistSheet = ({ email, userId, onJoined, onClose, showToast }: Waitlist
       showToast("You're on the list", "We'll notify you when Pro launches", "waitlist")
       onClose()
     } else {
-      showToast("Action failed", "Please try joining again later", "error")
+      showToast("Unable to Submit Right Now", "Please check your connection and try again.", "error")
       setStatus('idle')
     }
   }
@@ -454,12 +527,16 @@ export default function ProfilePage() {
   const [activeSheet, setActiveSheet] = useState<string | null>(null)
   const [toast, setToast] = useState<{title: string, subtitle?: string, type: ToastType} | null>(null)
   const [waitlistStatus, setWaitlistStatus] = useState<WaitlistStatus>('not_joined')
+  const [hasSubmittedReview, setHasSubmittedReview] = useState(false)
 
   const loadData = useCallback(async () => {
     try {
-      setLoading(true)
+      // Only show loading if name is not set (first load)
+      if (!name) {
+        setLoading(true)
+      }
       const supabase = createClient()
-      const { data: { user } } = await supabase.auth.getUser()
+      const { data: { user } } = await withTimeout(supabase.auth.getUser())
       if (!user) {
         setLoading(false)
         return
@@ -468,28 +545,39 @@ export default function ProfilePage() {
       setUserId(user.id)
       setEmail(user.email || '')
 
-      // Waitlist Status
-      const ws = await checkWaitlistStatus(user.id)
-      setWaitlistStatus(ws)
+      // Parallelize initial check queries
+      const [waitlistStatusRes, feedbackRes, profileRes] = await withTimeout(Promise.all([
+        checkWaitlistStatus(user.id),
+        supabase.from('user_feedback').select('id').eq('user_id', user.id).maybeSingle(),
+        supabase.from('user_profiles').select('*').eq('user_id', user.id).maybeSingle()
+      ]))
+
+      setWaitlistStatus(waitlistStatusRes)
+      setHasSubmittedReview(!!feedbackRes.data)
 
       // Profile and User Info
-      const { data: profile } = await supabase.from('user_profiles').select('*').eq('user_id', user.id).maybeSingle()
+      const profile = profileRes.data
       const fullName = user.user_metadata?.full_name || user.email?.split('@')[0] || 'User'
       setName(fullName)
       setInitial(fullName.charAt(0).toUpperCase())
       setGoals(profile?.health_goals || [])
 
       // Stats
-      const { data: stack } = await supabase.from('user_stacks').select('id').eq('user_id', user.id).eq('is_active', true).maybeSingle()
+      const [stackRes, analysisAllRes, latestAnalysisRes] = await withTimeout(Promise.all([
+        supabase.from('user_stacks').select('id').eq('user_id', user.id).eq('is_active', true).maybeSingle(),
+        supabase.from('analyses').select('id', { count: 'exact', head: true }).eq('user_id', user.id),
+        supabase.from('analyses').select('overall_score').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).maybeSingle()
+      ]))
       
+      const stack = stackRes.data
       let suppCount = 0
       if (stack) {
-          const { count } = await supabase.from('stack_items').select('*', { count: 'exact', head: true }).eq('stack_id', stack.id)
+          const { count } = await withTimeout(supabase.from('stack_items').select('*', { count: 'exact', head: true }).eq('stack_id', stack.id))
           suppCount = count || 0
       }
 
-      const { count: analysisCount } = await supabase.from('analyses').select('*', { count: 'exact', head: true }).eq('user_id', user.id)
-      const { data: latestAnalysis } = await supabase.from('analyses').select('overall_score').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).maybeSingle()
+      const analysisCount = analysisAllRes.count || 0
+      const latestAnalysis = latestAnalysisRes.data
       
       // Separate CURRENT state from HISTORICAL state
       const currentScore = suppCount >= 2 ? (latestAnalysis?.overall_score || 0) : 0
@@ -499,12 +587,13 @@ export default function ProfilePage() {
         supplements: suppCount,
         analyses: analysisCount || 0
       })
-    } catch (err) {
+    } catch (err: any) {
       setError(true)
+      showToast("Sync failed", err.message || "Please check your connection", "error")
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [name])
 
   useEffect(() => {
     loadData()
@@ -766,6 +855,8 @@ export default function ProfilePage() {
             )}
             {activeSheet === 'rate' && (
               <RateSheet 
+                hasSubmitted={hasSubmittedReview}
+                onSubmitted={() => setHasSubmittedReview(true)}
                 onClose={() => setActiveSheet(null)}
                 showToast={showToast}
               />

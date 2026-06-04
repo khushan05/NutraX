@@ -15,10 +15,11 @@ import {
   Star,
   LayoutDashboard,
   BarChart3,
-  Clock
+  Clock,
+  Loader2
 } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
-import { cn } from "@/lib/utils"
+import { cn, withTimeout } from "@/lib/utils"
 import { Toast, ToastType } from "@/components/shared/toast"
 import { useAppStore } from "@/stores/app-store"
 import { useScrollLock } from "@/hooks/use-scroll-lock"
@@ -190,50 +191,48 @@ export default function AddPage() {
     if (mounted) load()
   }, [router, supabase, mounted])
 
+  const [isSaving, setIsSaving] = useState(false)
+
   const handleSave = async () => {
-    if (!selectedSupp || !stackId || !dosage || isAnalyzing) return
-    
+    if (!selectedSupp || !stackId || !dosage || isAnalyzing || isSaving) return
+
     const doseVal = parseFloat(dosage)
     if (isNaN(doseVal)) return
 
-    if (existingItem) {
-      // UPDATE FLOW
-      try {
+    try {
+      setIsSaving(true)
+      if (existingItem) {
+        // UPDATE FLOW
         setSheetOpen(false)
         showToast("Updating...", `Saving changes for ${selectedSupp.name}`, "info")
-        await updateStackItem(existingItem.id, {
+        await withTimeout(updateStackItem(existingItem.id, {
           dosage_mg: doseVal,
           timing: timing
-        })
+        }))
         showToast("Supplement updated", `${selectedSupp.name} has been updated`)
         setSelectedSupp(null)
-      } catch (err) {
-        console.error("SAVE - UPDATE FAILED:", err);
-        showToast("Update failed", `Could not update ${selectedSupp.name}`, "error")
-      }
-    } else {
-      // ADD FLOW
-      try {
+      } else {
+        // ADD FLOW
         setSheetOpen(false)
         showToast("Adding...", `Adding ${selectedSupp.name} to stack`, "info")
-        
-        await addStackItem({
+
+        await withTimeout(addStackItem({
           supplement_id: selectedSupp.id,
           dosage_mg: doseVal,
           timing: timing,
           supplements_master: selectedSupp
-        })
+        }))
 
         showToast("Supplement added", `${selectedSupp.name} is now in your stack`)
         setSelectedSupp(null)
-
-      } catch (err) {
-        console.error("SAVE - ADD FAILED:", err);
-        showToast("Action failed", `Could not add ${selectedSupp.name}`, "error")
       }
+    } catch (err: any) {
+      console.error("SAVE FAILED:", err);
+      showToast("Action failed", err.message || `Could not save ${selectedSupp.name}`, "error")
+    } finally {
+      setIsSaving(false)
     }
   }
-
   const handleItemClick = useCallback((s: Supplement) => {
     setSelectedSupp(s)
     const existing = stackItems.find(item => item.supplement_id === s.id)
@@ -534,33 +533,38 @@ export default function AddPage() {
                 whileHover={{ scale: 1.02 }}
                 disabled={isRequesting}
                 onClick={async () => {
-                  if (!requestName.trim()) return
+                  if (!requestName.trim() || isRequesting) return
                   setIsRequesting(true)
                   try {
-                    const { data: { user } } = await supabase.auth.getUser()
+                    const { data: { user } } = await withTimeout(supabase.auth.getUser())
                     if (!user) return
                     
-                    const { error } = await supabase
+                    const { error } = await withTimeout(supabase
                       .from('supplement_requests')
                       .insert({
                         user_id: user.id,
                         supplement_name: requestName
-                      })
+                      }))
 
                     if (error) throw error
                     
                     showToast("Request sent", "Thank you for helping us grow!")
                     setRequestSheet(false)
                     setRequestName('')
-                  } catch (err) {
-                    showToast("Request failed", "Please try again later", "error")
+                  } catch (err: any) {
+                    showToast("Unable to Submit Right Now", "Please check your connection and try again.", "error")
                   } finally {
                     setIsRequesting(false)
                   }
                 }}
                 className={cn("w-full h-14 bg-[#7B61FF] text-white rounded-2xl font-bold text-sm shadow-lg shadow-purple-200 flex items-center justify-center gap-2", isRequesting && "opacity-70")}
               >
-                {isRequesting ? 'Sending...' : 'Send Request'}
+                {isRequesting ? (
+                  <>
+                    <Loader2 size={18} className="animate-spin" />
+                    Sending...
+                  </>
+                ) : 'Send Request'}
               </motion.button>
 
               <button onClick={() => setRequestSheet(false)} className="w-full text-center text-sm font-bold text-[#9CA3AF] mt-4 py-2">
