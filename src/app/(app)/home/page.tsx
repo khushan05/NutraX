@@ -72,8 +72,15 @@ const getHomeSubtitle = (score: number) => {
 export default function HomePage() {
   const router = useRouter()
   const supabase = useMemo(() => createClient(), [])
-  const { user } = useUser()
+  const { user, isLoading: isUserLoading } = useUser()
   
+  const userInitial = useMemo(() => {
+    // Return null while loading to indicate "no character to render yet"
+    // The container itself will persist regardless of this value.
+    if (isUserLoading) return null
+    return (user?.user_metadata?.full_name || user?.email || 'U').charAt(0).toUpperCase()
+  }, [user, isUserLoading])
+
   const { 
     stackItems, 
     latestAnalysis: analysis, 
@@ -94,7 +101,6 @@ export default function HomePage() {
   const balanceScore = isStackAnalyzable ? analysis?.balance_score : null
 
   const [userName, setUserName] = useState('')
-  const [userInitial, setUserInitial] = useState('U')
   const [mounted, setMounted] = useState(false)
   const [selectedItem, setSelectedItem] = useState<StackItem | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
@@ -121,7 +127,6 @@ export default function HomePage() {
             (async () => {
               const fullName = user.user_metadata?.full_name || user.email?.split('@')[0] || 'User'
               setUserName(fullName)
-              setUserInitial(fullName.charAt(0).toUpperCase())
             })()
           ])
         } catch (err: any) {
