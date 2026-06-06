@@ -1,24 +1,22 @@
 "use client"
 
 import { useState, useEffect, useCallback } from "react"
-import { useRouter, usePathname } from "next/navigation"
-import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { motion, AnimatePresence } from "framer-motion"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { 
   Bell, ChevronRight, LogOut, Shield, HelpCircle, 
-  Star, Share2, LayoutDashboard, Plus, BarChart3, Clock, X, Check, Mail, ChevronDown,
-  Sparkles, Zap, ShieldCheck, PieChart, Loader2
+  Star, Share2, X, Check, Mail, ChevronDown,
+  Sparkles, Zap, Loader2
 } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
-import { PostgrestError, PostgrestSingleResponse } from "@supabase/supabase-js"
 import { checkWaitlistStatus, joinWaitlist, WaitlistStatus } from "@/lib/waitlist"
 import { Toast, ToastType } from "@/components/shared/toast"
 import { cn, withTimeout } from "@/lib/utils"
 import { useScrollLock } from "@/hooks/use-scroll-lock"
-import { SkeletonCard, SkeletonText } from "@/components/ui/skeleton"
+import { SkeletonCard } from "@/components/ui/skeleton"
 import { ErrorState } from "@/components/shared/error-state"
 
 // Types & Schemas
@@ -307,7 +305,6 @@ const RateSheet = ({ hasSubmitted, onSubmitted, onClose, showToast }: RateSheetP
           const { data: { user } } = await withTimeout(supabase.auth.getUser())
           if (!user) return
 
-          // Final check before submission to prevent duplicates
           const feedbackQuery = await supabase.from('user_feedback').select('id').eq('user_id', user.id).maybeSingle();
           const { data: existing } = await withTimeout(Promise.resolve(feedbackQuery));
           if (existing) {
@@ -439,7 +436,7 @@ const WaitlistSheet = ({ email, userId, onJoined, onClose, showToast }: Waitlist
       onClose()
     } else {
       showToast("Unable to Submit Right Now", "Please check your connection and try again.", "error")
-      setStatus('idle')
+      setStatus('joining')
     }
   }
 
@@ -459,7 +456,7 @@ const WaitlistSheet = ({ email, userId, onJoined, onClose, showToast }: Waitlist
         animate={{ y: 0 }} 
         exit={{ y: "100%" }}
         transition={{ type: "spring", damping: 25, stiffness: 300 }}
-        className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white rounded-t-[32px] flex flex-col max-h-[92vh] overflow-hidden"
+        className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white rounded-t-[32px] flex flex-col max-h-[92vh] overflow-hidden shadow-2xl"
         style={{ willChange: "transform" }}
       >
         {/* Header */}
@@ -533,7 +530,6 @@ const WaitlistSheet = ({ email, userId, onJoined, onClose, showToast }: Waitlist
 
 export default function ProfilePage() {
   const router = useRouter()
-  const pathname = usePathname()
   
   // State
   const [loading, setLoading] = useState(true)
@@ -554,7 +550,6 @@ export default function ProfilePage() {
 
   const loadData = useCallback(async () => {
     try {
-      // Only show loading if name is not set (first load)
       if (!name) {
         setLoading(true)
       }
@@ -568,7 +563,6 @@ export default function ProfilePage() {
       setUserId(user.id)
       setEmail(user.email || '')
 
-      // Parallelize initial check queries
       const [waitlistStatusRes, feedbackRes, profileRes] = await withTimeout(Promise.all([
         checkWaitlistStatus(user.id),
         supabase.from('user_feedback').select('id').eq('user_id', user.id).maybeSingle(),
@@ -578,14 +572,12 @@ export default function ProfilePage() {
       setWaitlistStatus(waitlistStatusRes)
       setHasSubmittedReview(!!feedbackRes.data)
 
-      // Profile and User Info
       const profile = profileRes.data
       const fullName = user.user_metadata?.full_name || user.email?.split('@')[0] || 'User'
       setName(fullName)
       setInitial(fullName.charAt(0).toUpperCase())
       setGoals(profile?.health_goals || [])
 
-      // Stats
       const [stackRes, analysisAllRes, latestAnalysisRes] = await withTimeout(Promise.all([
         supabase.from('user_stacks').select('id').eq('user_id', user.id).eq('is_active', true).maybeSingle(),
         supabase.from('analyses').select('id', { count: 'exact', head: true }).eq('user_id', user.id),
@@ -602,8 +594,6 @@ export default function ProfilePage() {
 
       const analysisCount = analysisAllRes.count || 0
       const latestAnalysis = latestAnalysisRes.data
-      
-      // Separate CURRENT state from HISTORICAL state
       const currentScore = suppCount >= 2 ? (latestAnalysis?.overall_score || 0) : 0
 
       setStats({
@@ -623,7 +613,6 @@ export default function ProfilePage() {
     loadData()
   }, [loadData])
 
-  // Helpers
   const showToast = (title: string, subtitle?: string, type: ToastType = 'success') => {
     setToast({ title, subtitle, type })
     setTimeout(() => setToast(null), 3000)
@@ -651,7 +640,7 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F7FF] pb-12 flex justify-center">
+    <div className="flex flex-col flex-1">
       {/* Toast */}
       <AnimatePresence>
         {toast && (
@@ -660,11 +649,11 @@ export default function ProfilePage() {
       </AnimatePresence>
 
       {error ? (
-        <div className="w-full max-w-[430px] mx-auto pt-20 px-5">
+        <div className="pt-20 px-5">
           <ErrorState />
         </div>
       ) : loading ? (
-        <div className="w-full max-w-[430px] mx-auto p-5 pt-12">
+        <div className="p-5 pt-12">
           <header className="mb-8">
             <div className="h-8 w-32 bg-gray-200 rounded-lg animate-pulse mb-2" />
             <div className="h-4 w-48 bg-gray-200 rounded-lg animate-pulse" />
@@ -679,7 +668,7 @@ export default function ProfilePage() {
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.2, ease: 'easeOut' }}
-          className="w-full max-w-[430px] mx-auto pb-12"
+          className="flex flex-col flex-1 pb-10"
         >
           <header className="px-5 pt-12 pb-4">
             <h1 className="font-bold text-2xl text-[#0F1117]">Profile</h1>
@@ -997,48 +986,6 @@ export default function ProfilePage() {
                 </Sheet>
             )}
         </AnimatePresence>
-
-
-        {/* NAV */}
-        <nav className="fixed bottom-0 w-full max-w-[430px] bg-white border-t border-gray-100 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] px-4 py-3 flex justify-around items-center z-50" style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}>
-           {[ 
-             { icon: LayoutDashboard, label: 'Home', path: '/home' }, 
-             { icon: Plus, label: '', path: '/add', special: true }, 
-             { icon: BarChart3, label: 'Analysis', path: '/analysis' },
-             { icon: Star, label: 'Insights', path: '/insights' }, 
-             { icon: Clock, label: 'History', path: '/history' } 
-           ].map((tab) => {
-              const isActive = pathname === tab.path
-              return (
-                <Link 
-                  key={tab.path} 
-                  href={tab.path} 
-                  prefetch={true}
-                  className={cn(
-                    "flex flex-col items-center gap-1 transition-colors",
-                    isActive ? "text-[#7B61FF]" : "text-[#9CA3AF]"
-                  )}
-                >
-                  {tab.special ? (
-                    <motion.div 
-                      whileTap={{ scale: 0.98 }}
-                      className="w-14 h-14 bg-[#7B61FF] rounded-full shadow-lg flex items-center justify-center transition-transform"
-                    >
-                      <Plus size={24} color="white" />
-                    </motion.div>
-                  ) : (
-                    <motion.div 
-                      whileTap={{ scale: 0.98 }}
-                      className="flex flex-col items-center gap-1"
-                    >
-                      <tab.icon size={22} />
-                      <span className="text-[10px] font-medium">{tab.label}</span>
-                    </motion.div>
-                  )}
-                </Link>
-              )
-           })}
-        </nav>
-      </div>
+    </div>
   )
 }

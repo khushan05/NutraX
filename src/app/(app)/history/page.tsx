@@ -1,28 +1,22 @@
 "use client"
 
 import { useState, useEffect, useCallback, useMemo } from "react"
-import { useRouter, usePathname } from "next/navigation"
-import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { motion, AnimatePresence } from "framer-motion"
-import Image from "next/image"
 import { 
-  LayoutDashboard, 
-  Plus, 
   BarChart3, 
-  Star, 
   Clock,
   ArrowUp,
   ArrowDown,
   Minus,
   X,
   History,
-  Check,
-  AlertCircle
+  Check
 } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { ScoreTrendChart } from "@/components/shared/score-trend-chart"
 import { Card } from "@/components/ui/card"
-import { cn, getVitaImage, withTimeout } from "@/lib/utils"
+import { cn, withTimeout } from "@/lib/utils"
 import { Toast, ToastType } from "@/components/shared/toast"
 import { SkeletonCard, SkeletonText } from "@/components/ui/skeleton"
 import { ErrorState } from "@/components/shared/error-state"
@@ -31,7 +25,6 @@ import { ConfirmationDialog } from "@/components/shared/confirmation-dialog"
 
 export default function HistoryPage() {
   const router = useRouter()
-  const pathname = usePathname()
   const supabase = useMemo(() => createClient(), [])
   const [analyses, setAnalyses] = useState<any[]>([])
   const [range, setRange] = useState<'7d' | '30d'>('30d')
@@ -51,7 +44,6 @@ export default function HistoryPage() {
   }, [])
 
   const loadHistory = useCallback(async () => {
-    // Only show loading if history is currently empty
     if (analyses.length === 0) {
       setIsLoading(true)
     }
@@ -92,13 +84,7 @@ export default function HistoryPage() {
 
   const handleDelete = async () => {
     if (!selectedRecord) return
-    
-    // Store previous state for rollback
-    const previousAnalyses = [...analyses]
     const recordToDelete = selectedRecord
-    
-    // Optimistic Update
-    setAnalyses(prev => prev.filter(a => a.id !== recordToDelete.id))
     setSelectedRecord(null)
     setShowDeleteConfirm(false)
     showToast("Deleting record...", "Cleaning up data", "info")
@@ -108,10 +94,9 @@ export default function HistoryPage() {
         supabase.from('analysis_conflicts').delete().eq('analysis_id', recordToDelete.id),
         supabase.from('analyses').delete().eq('id', recordToDelete.id)
       ]))
+      setAnalyses(prev => prev.filter(a => a.id !== recordToDelete.id))
       showToast("Record deleted", "The analysis has been removed")
     } catch (err: any) {
-      // Rollback
-      setAnalyses(previousAnalyses)
       showToast("Unable to Save Changes", "Please check your connection and try again.", "error")
     }
   }
@@ -145,7 +130,6 @@ export default function HistoryPage() {
       const { data } = await withTimeout(Promise.resolve(conflictsQuery));
       setConflicts(data || [])
     } catch (err) {
-      // Error handled silently for interaction snapshot
     } finally {
       setIsConflictsLoading(false)
     }
@@ -171,23 +155,11 @@ export default function HistoryPage() {
     score: a.overall_score
   }))
 
-  if (error) return <ErrorState />
-
-  if (isLoading || !mounted) {
-    return (
-      <div className="max-w-[430px] mx-auto p-5">
-        <SkeletonCard height="h-[200px]" />
-        <SkeletonCard height="h-24 mt-4" />
-        <SkeletonText width="w-40 mt-6" />
-        <SkeletonCard height="h-16 mt-3" />
-        <SkeletonCard height="h-16 mt-3" />
-        <SkeletonCard height="h-16 mt-3" />
-      </div>
-    )
-  }
+  if (!mounted) return null
+  if (error) return <div className="p-5"><ErrorState /></div>
 
   return (
-    <div className="min-h-screen bg-[#F8F7FF] flex justify-center">
+    <div className="flex flex-col flex-1">
       {/* Toast */}
       <AnimatePresence>
         {toast && (
@@ -199,14 +171,23 @@ export default function HistoryPage() {
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.2, ease: 'easeOut' }}
-        className="w-full max-w-[430px] mx-auto pb-28"
+        className="flex flex-col flex-1 pb-10"
       >
         {/* HEADER */}
         <header className="px-5 pt-12 pb-4">
           <h1 className="font-bold text-2xl text-[#0F1117]">History</h1>
         </header>
 
-        {analyses.length === 0 && !isLoading ? (
+        {isLoading ? (
+          <div className="px-5">
+            <SkeletonCard height="h-[200px]" />
+            <SkeletonCard height="h-24 mt-4" />
+            <SkeletonText width="w-40 mt-6" />
+            <SkeletonCard height="h-16 mt-3" />
+            <SkeletonCard height="h-16 mt-3" />
+            <SkeletonCard height="h-16 mt-3" />
+          </div>
+        ) : analyses.length === 0 ? (
           <div className="mx-5 mt-10 bg-white rounded-3xl p-10 text-center shadow-sm flex flex-col items-center border border-gray-100">
             <div className="w-20 h-20 bg-[#F8F7FF] rounded-full flex items-center justify-center mb-6">
               <History size={40} className="text-[#7B61FF]/20" />
@@ -473,44 +454,6 @@ export default function HistoryPage() {
           confirmLabel="Delete"
           cancelLabel="Cancel"
         />
-        
-        {/* BOTTOM NAV */}
-        <nav className="fixed bottom-0 w-full max-w-[430px] bg-white/95 backdrop-blur-sm border-t border-gray-100 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] px-4 py-3 flex justify-around items-center z-50" style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}>
-            {[ 
-              { icon: LayoutDashboard, label: 'Home', path: '/home' }, 
-              { icon: Plus, label: '', path: '/add', special: true }, 
-              { icon: BarChart3, label: 'Analysis', path: '/analysis' }, 
-              { icon: Star, label: 'Insights', path: '/insights' },
-              { icon: Clock, label: 'History', path: '/history' } 
-            ].map((tab) => {
-              const isActive = pathname === tab.path
-              return (
-                <Link 
-                  key={tab.path} 
-                  href={tab.path} 
-                  prefetch={true}
-                  className={`flex flex-col items-center gap-1 transition-colors ${isActive ? 'text-[#7B61FF]' : 'text-[#9CA3AF]'}`}
-                >
-                  <motion.div
-                    whileTap={{ scale: 0.98 }}
-                    className="flex flex-col items-center gap-1"
-                  >
-                    {tab.special ? (
-                      <div className="w-14 h-14 bg-[#7B61FF] rounded-full shadow-lg flex items-center justify-center transition-transform">
-                        <Plus size={24} color="white" />
-                      </div>
-                    ) : (
-                      <>
-                        <tab.icon size={22} />
-                        <span className="text-[10px] font-medium">{tab.label}</span>
-                      </>
-                    )}
-                  </motion.div>
-                  {isActive && <div className="w-1 h-1 rounded-full bg-[#7B61FF] mt-0.5" />}
-                </Link>
-              )
-            })}
-        </nav>
       </motion.div>
     </div>
   )

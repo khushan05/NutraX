@@ -42,17 +42,23 @@ interface AppStore {
   refreshEntireStackAnalysis: (userId: string) => Promise<void>;
 }
 
+console.log("APP_STORE_MODULE_EVALUATED", { timestamp: Date.now() });
+
 export const useAppStore = create<AppStore>((set, get) => ({
   stackItems: [],
   latestAnalysis: null,
   isAnalyzing: false,
-  isLoadingStack: true,
+  isLoadingStack: false,
   historyCount: 0,
   analysisRequestId: 0,
 
-  setStackItems: (items) => set({ stackItems: items }),
+  setStackItems: (items) => {
+    console.log("STORE_ACTION: setStackItems", { itemsLength: items.length });
+    set({ stackItems: items });
+  },
 
   addStackItem: async (itemData, userId) => {
+    console.log("STORE_ACTION: addStackItem", { itemData });
     const supabase = createBrowserClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -88,7 +94,9 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
     // 3. Update Store
     if (data) {
-      set({ stackItems: [...get().stackItems, data as unknown as StackItem] });
+      const newItems = [...get().stackItems, data as unknown as StackItem];
+      console.log("STORE_SET: stackItems (add)", { newLength: newItems.length });
+      set({ stackItems: newItems });
       void get().refreshEntireStackAnalysis(userId).catch((err) => {
         console.error("Background analysis refresh failed:", err);
       });
@@ -96,6 +104,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
   },
 
   removeStackItem: async (itemId, userId) => {
+    console.log("STORE_ACTION: removeStackItem", { itemId });
     const supabase = createBrowserClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -111,19 +120,23 @@ export const useAppStore = create<AppStore>((set, get) => ({
     if (error) throw error;
 
     // Update Store
-    set({ stackItems: get().stackItems.filter(i => i.id !== itemId) });
+    const filteredItems = get().stackItems.filter(i => i.id !== itemId);
+    console.log("STORE_SET: stackItems (remove)", { newLength: filteredItems.length });
+    set({ stackItems: filteredItems });
     
     // Refresh analysis or clear if < 2
-    if (get().stackItems.length >= 2) {
+    if (filteredItems.length >= 2) {
       void get().refreshEntireStackAnalysis(userId).catch((err) => {
         console.error("Background analysis refresh failed:", err);
       });
     } else {
+      console.log("STORE_SET: latestAnalysis (clear - remove < 2)");
       set({ latestAnalysis: null });
     }
   },
 
   updateStackItem: async (itemId, updates, userId) => {
+    console.log("STORE_ACTION: updateStackItem", { itemId, updates });
     const supabase = createBrowserClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -141,11 +154,11 @@ export const useAppStore = create<AppStore>((set, get) => ({
       throw response.error;
     }
 
-    set({
-      stackItems: get().stackItems.map(item => 
-        item.id === itemId ? { ...item, ...updates } : item
-      )
-    });
+    const updatedItems = get().stackItems.map(item => 
+      item.id === itemId ? { ...item, ...updates } : item
+    );
+    console.log("STORE_SET: stackItems (update)", { count: updatedItems.length });
+    set({ stackItems: updatedItems });
     
     void get().refreshEntireStackAnalysis(userId).catch((err) => {
       console.error("Background analysis refresh failed:", err);
@@ -218,6 +231,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
       if (stack) {
         const stackItems = (itemsRes.data as unknown as StackItem[]) || [];
+        console.log("STORE_SET: stackItems (load)", { count: stackItems.length });
         set({ stackItems });
       }
 
@@ -247,11 +261,19 @@ export const useAppStore = create<AppStore>((set, get) => ({
             };
           })
         };
+        console.log("STORE_SET: latestAnalysis (load)", { score: mappedAnalysis.overall_score });
         set({ latestAnalysis: mappedAnalysis });
       }
     } catch (err) {
       console.error("Failed to load stack and analysis:", err);
     } finally {
+      console.log("LOAD_END", {
+        userId,
+        newStackLength: get().stackItems.length,
+        hasAnalysis: !!get().latestAnalysis,
+        timestamp: Date.now()
+      });
+      console.log("STORE_SET: isLoadingStack (false)");
       set({ isLoadingStack: false });
     }
   },
@@ -265,10 +287,12 @@ export const useAppStore = create<AppStore>((set, get) => ({
     // Interaction analysis requires at least 2 supplements.
     // Explicitly set null if < 2 to avoid stale historical data.
     if (stackItems.length < 2) {
+      console.log("STORE_SET: latestAnalysis (clear - refresh < 2)");
       set({ latestAnalysis: null });
       return;
     }
 
+    console.log("STORE_SET: isAnalyzing (true)");
     set({ isAnalyzing: true }); // Preserve previous state to ensure UI stability during recalculation
     const supabase = createBrowserClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
