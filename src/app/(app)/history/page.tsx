@@ -22,9 +22,13 @@ import { SkeletonCard, SkeletonText } from "@/components/ui/skeleton"
 import { ErrorState } from "@/components/shared/error-state"
 import { useScrollLock } from "@/hooks/use-scroll-lock"
 import { ConfirmationDialog } from "@/components/shared/confirmation-dialog"
+import { useAppStore } from "@/stores/app-store"
+import { useUser } from "@/hooks/use-user"
 
 export default function HistoryPage() {
   const router = useRouter()
+  const { user } = useUser()
+  const { syncAnalysisAfterDeletion, refreshEntireStackAnalysis } = useAppStore()
   const supabase = useMemo(() => createClient(), [])
   const [analyses, setAnalyses] = useState<any[]>([])
   const [range, setRange] = useState<'7d' | '30d'>('30d')
@@ -39,6 +43,11 @@ export default function HistoryPage() {
   const [isConflictsLoading, setIsConflictsLoading] = useState(false)
   const [toast, setToast] = useState<{title: string, subtitle?: string, type: ToastType} | null>(null)
 
+  const showToast = useCallback((title: string, subtitle?: string, type: ToastType = 'success') => {
+    setToast({ title, subtitle, type })
+    setTimeout(() => setToast(null), 3000)
+  }, [])
+
   useEffect(() => {
     setMounted(true)
   }, [])
@@ -49,13 +58,13 @@ export default function HistoryPage() {
     }
     setError(false)
     try {
-      const { data: { user } } = await withTimeout(supabase.auth.getUser())
-      if (!user) { if (mounted) router.push('/sign-in'); return }
+      const { data: { user: authUser } } = await withTimeout(supabase.auth.getUser())
+      if (!authUser) { if (mounted) router.push('/sign-in'); return }
 
       const analysesQuery = await supabase
         .from('analyses')
         .select('*')
-        .eq('user_id', user.id)
+        .eq('user_id', authUser.id)
         .order('created_at', { ascending: false });
 
       const { data, error } = await withTimeout(Promise.resolve(analysesQuery));
@@ -71,33 +80,35 @@ export default function HistoryPage() {
     } finally {
       setIsLoading(false)
     }
-  }, [supabase, router, mounted, analyses.length])
+  }, [supabase, router, mounted, analyses.length, showToast])
 
   useEffect(() => {
     if (mounted) loadHistory()
   }, [loadHistory, mounted])
-
-  const showToast = (title: string, subtitle?: string, type: ToastType = 'success') => {
-    setToast({ title, subtitle, type })
-    setTimeout(() => setToast(null), 3000)
-  }
 
   const handleDelete = async () => {
     if (!selectedRecord) return
     const recordToDelete = selectedRecord
     setSelectedRecord(null)
     setShowDeleteConfirm(false)
+
     showToast("Deleting record...", "Cleaning up data", "info")
+    setIsDeleting(true)
 
     try {
       await withTimeout(Promise.all([
         supabase.from('analysis_conflicts').delete().eq('analysis_id', recordToDelete.id),
         supabase.from('analyses').delete().eq('id', recordToDelete.id)
       ]))
+      
       setAnalyses(prev => prev.filter(a => a.id !== recordToDelete.id))
+      syncAnalysisAfterDeletion(recordToDelete.id)
+
       showToast("Record deleted", "The analysis has been removed")
     } catch (err: any) {
       showToast("Unable to Save Changes", "Please check your connection and try again.", "error")
+    } finally {
+      setIsDeleting(false)
     }
   }
 

@@ -60,14 +60,21 @@ export default function InsightsPage() {
 
   useEffect(() => {
     if (mounted && user) {
-      loadStackAndAnalysis(user.id).catch(() => setError(true))
+      const initPage = async () => {
+        try {
+          await loadStackAndAnalysis(user.id)
+          const state = useAppStore.getState()
+          if (state.stackItems.length >= 2 && !state.latestAnalysis && !state.isAnalyzing) {
+            console.log("INSIGHTS: Triggering fresh analysis on mount");
+            void state.refreshEntireStackAnalysis(user.id)
+          }
+        } catch (err) {
+          setError(true)
+        }
+      }
+      initPage()
     }
   }, [loadStackAndAnalysis, user, mounted])
-
-  const showToast = (title: string, subtitle?: string, type: ToastType = 'success') => {
-    setToast({ title, subtitle, type })
-    setTimeout(() => setToast(null), 3000)
-  }
 
   const conflicts = (analysis?.conflicts || []) as Conflict[]
   const filteredConflicts = conflicts.filter(c => {

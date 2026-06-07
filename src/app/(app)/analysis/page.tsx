@@ -58,9 +58,19 @@ export default function AnalysisPage() {
 
   useEffect(() => {
     if (mounted && user) {
-      loadStackAndAnalysis(user.id).catch(() => {
-        setError(true)
-      })
+      const initPage = async () => {
+        try {
+          await loadStackAndAnalysis(user.id)
+          const state = useAppStore.getState()
+          if (state.stackItems.length >= 2 && !state.latestAnalysis && !state.isAnalyzing) {
+            console.log("ANALYSIS: Triggering fresh analysis on mount");
+            void state.refreshEntireStackAnalysis(user.id)
+          }
+        } catch (err) {
+          setError(true)
+        }
+      }
+      initPage()
     }
   }, [loadStackAndAnalysis, user, mounted])
 

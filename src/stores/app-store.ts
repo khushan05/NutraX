@@ -4,26 +4,6 @@ import { create } from "zustand";
 import { createBrowserClient } from '@supabase/ssr'
 import { AnalysisResult, StackItem, runAnalysis } from "@/lib/analysis/engine";
 import { withTimeout } from "@/lib/utils";
-import { PostgrestError, PostgrestSingleResponse } from "@supabase/supabase-js";
-
-type RelatedSupplement = {
-  id?: string
-  name?: string
-}
-
-type ConflictRow = {
-  severity: string
-  ai_explanation: string | null
-  supp_a: RelatedSupplement | RelatedSupplement[] | null
-  supp_b: RelatedSupplement | RelatedSupplement[] | null
-}
-
-const getRelatedSupplement = (
-  value: ConflictRow["supp_a"]
-): RelatedSupplement => {
-  if (Array.isArray(value)) return value[0] || {}
-  return value || {}
-}
 
 interface AppStore {
   stackItems: StackItem[];
@@ -32,6 +12,7 @@ interface AppStore {
   isLoadingStack: boolean;
   historyCount: number;
   analysisRequestId: number;
+  currentAnalysisId: string | null;
   
   // Actions
   setStackItems: (items: StackItem[]) => void;
@@ -40,6 +21,7 @@ interface AppStore {
   updateStackItem: (itemId: string, updates: Partial<Pick<StackItem, 'dosage_mg' | 'timing'>>, userId: string) => Promise<void>;
   loadStackAndAnalysis: (userId: string) => Promise<void>;
   refreshEntireStackAnalysis: (userId: string) => Promise<void>;
+  syncAnalysisAfterDeletion: (deletedAnalysisId: string) => void;
 }
 
 console.log("APP_STORE_MODULE_EVALUATED", { timestamp: Date.now() });
@@ -51,6 +33,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
   isLoadingStack: false,
   historyCount: 0,
   analysisRequestId: 0,
+  currentAnalysisId: null,
 
   setStackItems: (items) => {
     console.log("STORE_ACTION: setStackItems", { itemsLength: items.length });
@@ -177,34 +160,19 @@ export const useAppStore = create<AppStore>((set, get) => ({
     );
 
     try {
-      // Parallelize stack, analysis head, and history count queries
-      const [stackRes, analysisRes, historyRes] = await withTimeout(Promise.all([
-        supabase
-          .from('user_stacks')
-          .select('id')
-          .eq('user_id', userId)
-          .eq('is_active', true)
-          .maybeSingle(),
-        supabase
-          .from('analyses')
-          .select('*')
-          .eq('user_id', userId)
-          .order('created_at', { ascending: false })
-          .limit(1)
-          .maybeSingle(),
-        supabase
-          .from('analyses')
-          .select('id', { count: 'exact', head: true })
-          .eq('user_id', userId)
-      ]));
+      // 1. Get the active stack
+      const stackQuery = await supabase
+        .from('user_stacks')
+        .select('id')
+        .eq('user_id', userId)
+        .eq('is_active', true)
+        .maybeSingle();
+      
+      const { data: stack } = await withTimeout(Promise.resolve(stackQuery));
 
-      const stack = stackRes.data;
-      const analysis = analysisRes.data;
-      const historyCount = historyRes.count || 0;
-      set({ historyCount });
-
-      // Parallelize items and conflicts queries
+      // Parallelize items and history count queries
       const queries: any[] = [];
+      
       if (stack) {
         queries.push(
           supabase
@@ -216,18 +184,17 @@ export const useAppStore = create<AppStore>((set, get) => ({
         queries.push(Promise.resolve({ data: [] }));
       }
 
-      if (analysis && (historyCount > 0)) {
-        queries.push(
-          supabase
-            .from('analysis_conflicts')
-            .select(`severity, ai_explanation, what_to_do, supp_a:supp_a_id(id, name), supp_b:supp_b_id(id, name)`)
-            .eq('analysis_id', analysis.id)
-        );
-      } else {
-        queries.push(Promise.resolve({ data: [] }));
-      }
+      queries.push(
+        supabase
+          .from('analyses')
+          .select('id', { count: 'exact', head: true })
+          .eq('user_id', userId)
+      );
 
-      const [itemsRes, conflictsRes] = await Promise.all(queries);
+      const [itemsRes, historyRes] = await Promise.all(queries);
+
+      const historyCount = historyRes.count || 0;
+      set({ historyCount });
 
       if (stack) {
         const stackItems = (itemsRes.data as unknown as StackItem[]) || [];
@@ -235,44 +202,12 @@ export const useAppStore = create<AppStore>((set, get) => ({
         set({ stackItems });
       }
 
-      // Interaction analysis requires at least 2 supplements.
-      // Do not load "latestAnalysis" if current stack size is < 2.
-      if (analysis && (itemsRes.data?.length || 0) >= 2) {
-        const conflictRows = (conflictsRes.data || []) as unknown as any[];
-        const mappedAnalysis: AnalysisResult = {
-          overall_score: analysis.overall_score,
-          safety_score: analysis.safety_score,
-          synergy_score: analysis.synergy_score,
-          balance_score: analysis.balance_score,
-          grade: analysis.grade,
-          conflicts: conflictRows.map(c => {
-            const suppA = getRelatedSupplement(c.supp_a);
-            const suppB = getRelatedSupplement(c.supp_b);
-
-            return {
-              supp_a_id: suppA.id || '',
-              supp_b_id: suppB.id || '',
-              supp_a_name: suppA.name || 'Supplement',
-              supp_b_name: suppB.name || 'Supplement',
-              severity: c.severity as any,
-              interaction_type: '',
-              explanation: c.ai_explanation || '',
-              whatToDo: c.what_to_do || ''
-            };
-          })
-        };
-        console.log("STORE_SET: latestAnalysis (load)", { score: mappedAnalysis.overall_score });
-        set({ latestAnalysis: mappedAnalysis });
-      }
+      // DO NOT load latestAnalysis from history table.
+      // Current state must always be fresh or empty until autoAnalyze runs.
+      
     } catch (err) {
-      console.error("Failed to load stack and analysis:", err);
+      console.error("Failed to load stack:", err);
     } finally {
-      console.log("LOAD_END", {
-        userId,
-        newStackLength: get().stackItems.length,
-        hasAnalysis: !!get().latestAnalysis,
-        timestamp: Date.now()
-      });
       console.log("STORE_SET: isLoadingStack (false)");
       set({ isLoadingStack: false });
     }
@@ -285,15 +220,14 @@ export const useAppStore = create<AppStore>((set, get) => ({
     set({ analysisRequestId: currentRequestId });
 
     // Interaction analysis requires at least 2 supplements.
-    // Explicitly set null if < 2 to avoid stale historical data.
     if (stackItems.length < 2) {
       console.log("STORE_SET: latestAnalysis (clear - refresh < 2)");
-      set({ latestAnalysis: null });
+      set({ latestAnalysis: null, currentAnalysisId: null });
       return;
     }
 
     console.log("STORE_SET: isAnalyzing (true)");
-    set({ isAnalyzing: true }); // Preserve previous state to ensure UI stability during recalculation
+    set({ isAnalyzing: true });
     const supabase = createBrowserClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -317,12 +251,26 @@ export const useAppStore = create<AppStore>((set, get) => ({
       if (get().analysisRequestId === currentRequestId) {
         set({ latestAnalysis: result });
         
-        // Update history count after new analysis
-        const { count } = await supabase
-          .from('analyses')
-          .select('id', { count: 'exact', head: true })
-          .eq('user_id', userId);
-        set({ historyCount: count || 0 });
+        // Update history count and current ID after new analysis
+        const [historyRes, latestRes] = await Promise.all([
+          supabase
+            .from('analyses')
+            .select('id', { count: 'exact', head: true })
+            .eq('user_id', userId),
+          supabase
+            .from('analyses')
+            .select('id')
+            .eq('user_id', userId)
+            .eq('stack_id', stack.id)
+            .order('created_at', { ascending: false })
+            .limit(1)
+            .single()
+        ]);
+        
+        set({ 
+          historyCount: historyRes.count || 0,
+          currentAnalysisId: latestRes.data?.id || null
+        });
       }
 
     } catch (err) {
@@ -332,5 +280,15 @@ export const useAppStore = create<AppStore>((set, get) => ({
         set({ isAnalyzing: false });
       }
     }
+  },
+
+  syncAnalysisAfterDeletion: (deletedAnalysisId) => {
+    const { historyCount } = get();
+    console.log("STORE_ACTION: syncAnalysisAfterDeletion", { deletedAnalysisId });
+    
+    // 1. Decrement history count
+    set({ historyCount: Math.max(0, historyCount - 1) });
+
+    // 2. History is log only. DO NOT clear latestAnalysis.
   }
 }));

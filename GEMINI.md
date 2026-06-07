@@ -71,10 +71,15 @@ NutraX is a premium supplement stack analyzer built with a focus on high-end des
   - **30 DAYS view:** Displays date labels (May 16, May 22).
   - Prioritizes UI range selection over raw data density to ensure consistent UX.
 - **State Logic Standard (Current vs. Historical):**
-  - Formally separated **Current Stack Data** from **Historical Data**.
-  - **STATE A (Brand New):** 0 items, 0 history. Shows onboarding-style empty states.
-  - **STATE B (Returning):** 0-1 items, >0 history. Resets current metrics/greetings but preserves access to longitudinal history and total analysis counts in Profile/History.
+  - Formally decoupled the application's current state from the historical analysis records.
+  - **Current State:** Always derived fresh from `stack_items`. Dashboard scores and conflicts are calculated in real-time and stored in memory.
+  - **Historical Log:** The `analyses` table is now purely a read-only log. Deleting records has zero effect on the current app state or metrics.
+  - **On-Mount Synchronization:** Home, Analysis, and Insights screens automatically trigger a fresh analysis if missing on mount, ensuring real-time accuracy without DB history dependency.
   - **Threshold:** Interaction analysis and current scores require at least **2 supplements**.
+- **State Decoupling & Integrity:**
+  - Refactored AppStore to focus exclusively on current stack items and history counts during initial load.
+  - Removed cross-dependencies between history deletion and active dashboard state.
+  - Eliminated the "latest record" deletion guard, granting users full control over their historical logs.
 - **Performance & Input Optimization:**
   - **Add Supplement Screen:** Isolated search state with a 150ms debounce and memoized supplement list items (`SupplementItem`).
   - Achieved instant typing feedback and 60fps category switching by preventing heavy re-renders during active user input.
@@ -107,6 +112,7 @@ NutraX is a premium supplement stack analyzer built with a focus on high-end des
 - **Onboarding Asset Preloading:** Optimized the onboarding experience by implementing native `<link rel="preload">` for critical slide illustrations, eliminating "pop-in" lag during initial feature discovery.
 - **Re-render Loop Mitigation:** Stabilized Supabase client instances using `useMemo` across all critical application routes. This resolved an infinite re-render loop that was causing main-thread locking and unresponsive "Finish Setup" buttons on mobile PWA environments.
 - **Profile Avatar Stability:** Fixed horizontal compression of the profile avatar on narrow mobile screens by applying `shrink-0` to the container and `min-w-0` with `truncate` to the name/email text fields, ensuring a consistent square appearance regardless of content length.
+  - **Flicker-Free Profile Avatar:** Implemented a size-stable placeholder container for the profile avatar on the Home screen that prevents layout collapse and flickering while user authentication data is loading.
 - **Startup Performance Optimization:** Eliminated redundant `supabase.auth.getUser()` network calls during application startup and interaction actions by refactoring Zustand store to consume authenticated user context provided by the `useUser()` hook, significantly reducing startup latency.
 - **Feedback Schema Mismatch Fix:** Resolved runtime error in review submission by aligning the `insert()` payload key (`message` instead of `comment`) with the actual `user_feedback` database table schema.
 

@@ -578,23 +578,33 @@ export default function ProfilePage() {
       setInitial(fullName.charAt(0).toUpperCase())
       setGoals(profile?.health_goals || [])
 
-      const [stackRes, analysisAllRes, latestAnalysisRes] = await withTimeout(Promise.all([
+      const [stackRes, analysisAllRes] = await withTimeout(Promise.all([
         supabase.from('user_stacks').select('id').eq('user_id', user.id).eq('is_active', true).maybeSingle(),
         supabase.from('analyses').select('id', { count: 'exact', head: true }).eq('user_id', user.id),
-        supabase.from('analyses').select('overall_score').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).maybeSingle()
       ]))
       
       const stack = stackRes.data
       let suppCount = 0
+      let currentScore = 0
+
       if (stack) {
-          const countQuery = await supabase.from('stack_items').select('*', { count: 'exact', head: true }).eq('stack_id', stack.id);
-          const { count } = await withTimeout(Promise.resolve(countQuery));
-          suppCount = count || 0
+          const [countRes, latestAnalysisRes] = await withTimeout(Promise.all([
+            supabase.from('stack_items').select('*', { count: 'exact', head: true }).eq('stack_id', stack.id),
+            supabase.from('analyses')
+              .select('overall_score')
+              .eq('user_id', user.id)
+              .eq('stack_id', stack.id)
+              .order('created_at', { ascending: false })
+              .limit(1)
+              .maybeSingle()
+          ]))
+          
+          suppCount = countRes.count || 0
+          const latestAnalysis = latestAnalysisRes.data
+          currentScore = suppCount >= 2 ? (latestAnalysis?.overall_score || 0) : 0
       }
 
       const analysisCount = analysisAllRes.count || 0
-      const latestAnalysis = latestAnalysisRes.data
-      const currentScore = suppCount >= 2 ? (latestAnalysis?.overall_score || 0) : 0
 
       setStats({
         score: currentScore,
