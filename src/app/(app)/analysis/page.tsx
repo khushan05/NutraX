@@ -37,7 +37,7 @@ export default function AnalysisPage() {
   const { 
     stackItems, 
     latestAnalysis: analysis, 
-    isAnalyzing, 
+    isRefreshing, 
     isLoadingStack: isLoading,
     loadStackAndAnalysis,
   } = useAppStore()
@@ -61,11 +61,6 @@ export default function AnalysisPage() {
       const initPage = async () => {
         try {
           await loadStackAndAnalysis(user.id)
-          const state = useAppStore.getState()
-          if (state.stackItems.length >= 2 && !state.latestAnalysis && !state.isAnalyzing) {
-            console.log("ANALYSIS: Triggering fresh analysis on mount");
-            void state.refreshEntireStackAnalysis(user.id)
-          }
         } catch (err) {
           setError(true)
         }
@@ -100,7 +95,7 @@ export default function AnalysisPage() {
     <div className="flex flex-col flex-1">
       <header className="px-5 pt-12 pb-2 flex justify-between items-center">
         <h1 className="font-bold text-2xl text-[#0F1117]">Analysis</h1>
-        {isAnalyzing && (
+        {isRefreshing && (
           <div className="flex items-center gap-2 bg-[#EDE9FF] px-3 py-1 rounded-full">
             <div className="w-1.5 h-1.5 bg-[#7B61FF] rounded-full animate-pulse" />
             <span className="text-[10px] font-bold text-[#7B61FF] uppercase tracking-wider">Updating</span>
@@ -122,7 +117,7 @@ export default function AnalysisPage() {
                <SkeletonCard height="h-[150px] mt-4" />
                <SkeletonCard height="h-[200px] mt-4" />
              </div>
-          ) : !result && !isAnalyzing ? (
+          ) : !result && !isRefreshing ? (
             <div className="mx-5 bg-white rounded-[32px] px-6 py-9 shadow-sm border border-gray-50 flex flex-col items-center text-center h-auto min-h-fit">
               <div className="w-16 h-16 bg-[#F5F3FF] rounded-2xl flex items-center justify-center mb-6 flex-shrink-0">
                 <BarChart3 className="text-[#7B61FF]" size={32} />
@@ -159,7 +154,7 @@ export default function AnalysisPage() {
               </div>
             </div>
           ) : (
-            <div className={cn("mx-5 mb-6 bg-gradient-to-br from-[#7B61FF] to-[#4528D6] rounded-3xl pt-6 px-6 pb-5 relative overflow-hidden shadow-lg shadow-purple-200 transition-opacity duration-500", isAnalyzing && "opacity-80")}>
+            <div className={cn("mx-5 mb-6 bg-gradient-to-br from-[#7B61FF] to-[#4528D6] rounded-3xl pt-6 px-6 pb-5 relative overflow-hidden shadow-lg shadow-purple-200 transition-opacity duration-500", isRefreshing && "opacity-80")}>
               {/* Background Glows */}
               <div className="absolute inset-0 overflow-hidden z-0">
                 <div className="absolute w-[200px] h-[200px] bg-white/5 rounded-full -top-10 -right-10" />

@@ -37,7 +37,7 @@ export default function InsightsPage() {
   const { 
     stackItems, 
     latestAnalysis: analysisData, 
-    isAnalyzing, 
+    isRefreshing, 
     isLoadingStack: isLoading,
     loadStackAndAnalysis,
   } = useAppStore()
@@ -63,11 +63,6 @@ export default function InsightsPage() {
       const initPage = async () => {
         try {
           await loadStackAndAnalysis(user.id)
-          const state = useAppStore.getState()
-          if (state.stackItems.length >= 2 && !state.latestAnalysis && !state.isAnalyzing) {
-            console.log("INSIGHTS: Triggering fresh analysis on mount");
-            void state.refreshEntireStackAnalysis(user.id)
-          }
         } catch (err) {
           setError(true)
         }
@@ -105,7 +100,7 @@ export default function InsightsPage() {
       >
         <header className="px-5 pt-12 pb-4 flex justify-between items-center">
           <h1 className="font-bold text-2xl text-[#0F1117]">Insights</h1>
-          {isAnalyzing && (
+          {isRefreshing && (
             <div className="flex items-center gap-2 bg-[#EDE9FF] px-3 py-1 rounded-full">
               <div className="w-1.5 h-1.5 bg-[#7B61FF] rounded-full animate-pulse" />
               <span className="text-[10px] font-bold text-[#7B61FF] uppercase tracking-wider">Updating</span>
@@ -222,7 +217,7 @@ export default function InsightsPage() {
                   </p>
                 </div>
               ) : (
-                <div className={cn("flex flex-col gap-3 transition-opacity duration-500", isAnalyzing && "opacity-60")}>    
+                <div className={cn("flex flex-col gap-3 transition-opacity duration-500", isRefreshing && "opacity-60")}>    
                   <AnimatePresence mode="popLayout">
                     {filteredConflicts.map((c) => {
                       const isSynergy = c.severity === 'synergy';

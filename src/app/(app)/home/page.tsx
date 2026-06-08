@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useMemo } from "react"
+import { useState, useEffect, useMemo, useRef } from "react"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
 import { motion, AnimatePresence } from "framer-motion"
@@ -84,7 +84,7 @@ export default function HomePage() {
   const { 
     stackItems, 
     latestAnalysis: analysis, 
-    isAnalyzing, 
+    isRefreshing: isAnalyzing, 
     isLoadingStack: isLoading,
     loadStackAndAnalysis,
     removeStackItem,
@@ -125,13 +125,6 @@ export default function HomePage() {
           await loadStackAndAnalysis(user.id)
           const fullName = user.user_metadata?.full_name || user.email?.split('@')[0] || 'User'
           setUserName(fullName)
-          
-          // If we have items but no analysis in memory, trigger a fresh one
-          const state = useAppStore.getState()
-          if (state.stackItems.length >= 2 && !state.latestAnalysis && !state.isAnalyzing) {
-            console.log("HOME: Triggering fresh analysis on mount");
-            void state.refreshEntireStackAnalysis(user.id)
-          }
         } catch (err: any) {
           if (stackItems.length === 0) {
             setError(true)
@@ -146,10 +139,6 @@ export default function HomePage() {
 
 
   const getConflictBadge = (name: string) => {
-    if (!analysis && isStackAnalyzable) {
-      return { label: 'Pending', class: 'bg-gray-100 text-[#9CA3AF]' }
-    }
-
     const relevant = conflicts.filter(c => c.supp_a_name === name || c.supp_b_name === name)
 
     if (relevant.some(c => c.severity === 'major')) {

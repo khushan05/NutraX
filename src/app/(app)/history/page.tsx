@@ -28,7 +28,7 @@ import { useUser } from "@/hooks/use-user"
 export default function HistoryPage() {
   const router = useRouter()
   const { user } = useUser()
-  const { syncAnalysisAfterDeletion, refreshEntireStackAnalysis } = useAppStore()
+  const { syncAnalysisAfterDeletion } = useAppStore()
   const supabase = useMemo(() => createClient(), [])
   const [analyses, setAnalyses] = useState<any[]>([])
   const [range, setRange] = useState<'7d' | '30d'>('30d')
