@@ -155,7 +155,7 @@ export default function HomePage() {
   if (!mounted) return null
   if (error) return <ErrorState />
 
-  const showSkeleton = isLoading && stackItems.length === 0 && !mounted
+  const showSkeleton = isLoading
 
   return (
     <div className="flex flex-col flex-1">
@@ -265,7 +265,7 @@ export default function HomePage() {
                   </div>
                 </motion.div>
               </div>
-            ) : (
+            ) : !isLoading && stackItems.length === 0 ? (
               /* EMPTY STATE */
               <div className="mx-5 mb-5">
                 <div className="bg-gradient-to-br from-[#7B61FF] to-[#6344FF] rounded-[32px] p-7 flex flex-col relative overflow-hidden shadow-xl shadow-purple-200/40" style={{ minHeight: '240px' }}>
@@ -311,7 +311,7 @@ export default function HomePage() {
                   </div>
                 </div>
               </div>
-            )}
+            ) : null}
 
             <section className="mb-4">
               <div className="px-5 flex justify-between items-center mb-2.5">
@@ -328,24 +328,22 @@ export default function HomePage() {
                   { icon: BarChart3, val: balanceScore, lbl: 'Balance', color: '#FEF3C7', iconColor: '#92400E' }    
                 ].map((m, i) => (
                   <Card key={i} className="flex-1 p-3.5 rounded-[24px] shadow-sm border-none bg-white overflow-hidden">
-                    {isLoading ? <div className="h-24 bg-gray-100 animate-pulse rounded-2xl" /> : (
-                      <motion.div
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: i * 0.1, duration: 0.3 }}
+                    <motion.div
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: i * 0.1, duration: 0.3 }}
+                    >
+                      <div 
+                        style={{ backgroundColor: m.color }} 
+                        className="w-8 h-8 rounded-xl mb-3 flex items-center justify-center transition-colors duration-500 flex-shrink-0"
                       >
-                        <div 
-                          style={{ backgroundColor: m.color }} 
-                          className="w-8 h-8 rounded-xl mb-3 flex items-center justify-center transition-colors duration-500 flex-shrink-0"
-                        >
-                          <m.icon style={{ color: m.iconColor }} size={16} className="flex-shrink-0" />
-                        </div>
-                        <p className={cn("font-bold text-xl transition-all duration-500", isAnalyzing && "opacity-40 blur-[1px]", m.val === null ? "text-[#0F1117]/10" : "text-[#0F1117]")}> 
-                          {m.val ?? '0'}
-                        </p>
-                        <p className="text-[11px] text-[#9CA3AF] font-medium mt-0.5">{m.lbl}</p>
-                      </motion.div>
-                    )}
+                        <m.icon style={{ color: m.iconColor }} size={16} className="flex-shrink-0" />
+                      </div>
+                      <p className={cn("font-bold text-xl transition-all duration-500", isAnalyzing && "opacity-40 blur-[1px]", m.val === null ? "text-[#0F1117]/10" : "text-[#0F1117]")}> 
+                        {m.val ?? '0'}
+                      </p>
+                      <p className="text-[11px] text-[#9CA3AF] font-medium mt-0.5">{m.lbl}</p>
+                    </motion.div>
                   </Card>
                 ))}
               </div>
@@ -362,8 +360,7 @@ export default function HomePage() {
                 <button onClick={() => router.push('/add')} className="text-[#7B61FF] text-sm font-bold">Add</button>
               </div>
               <div className="flex flex-col gap-2.5">
-                {isLoading ? Array(3).fill(0).map((_, i) => <div key={i} className="h-16 bg-gray-100 animate-pulse rounded-2xl" />) :   
-                stackItems.length === 0 ? (
+                {stackItems.length === 0 ? (
                   <div className="flex flex-col items-center gap-3.5 py-9 bg-white rounded-[28px] border border-gray-50 shadow-sm">     
                     <div className="w-12 h-12 bg-[#F8F7FF] rounded-2xl flex items-center justify-center">
                       <Plus size={22} className="text-[#7B61FF]/40" />

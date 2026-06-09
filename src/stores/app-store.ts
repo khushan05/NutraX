@@ -32,7 +32,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
   stackItems: [],
   latestAnalysis: null,
   isRefreshing: false, // Concurrency lock
-  isLoadingStack: false,
+  isLoadingStack: true,
   historyCount: 0,
   analysisRequestId: 0,
   currentAnalysisId: null,

@@ -114,5 +114,13 @@ NutraX is a premium supplement stack analyzer built with a focus on high-end des
 - **Profile Avatar Stability:** Fixed horizontal compression of the profile avatar on narrow mobile screens by applying `shrink-0` to the container and `min-w-0` with `truncate` to the name/email text fields, ensuring a consistent square appearance regardless of content length.
   - **Flicker-Free Profile Avatar:** Implemented a size-stable placeholder container for the profile avatar on the Home screen that prevents layout collapse and flickering while user authentication data is loading.
 - **Startup Performance Optimization:** Eliminated redundant `supabase.auth.getUser()` network calls during application startup and interaction actions by refactoring Zustand store to consume authenticated user context provided by the `useUser()` hook, significantly reducing startup latency.
-- **Feedback Schema Mismatch Fix:** Resolved runtime error in review submission by aligning the `insert()` payload key (`message` instead of `comment`) with the actual `user_feedback` database table schema.
+- **Analysis Architecture Refactoring:** 
+  - Strictly decoupled live analysis calculation from historical records. The `analyses` table now acts as a write-only log for history views.
+  - Live dashboard score (`latestAnalysis`) is now cached in `localStorage` for instant load, ensuring history deletion has zero impact on the live state.
+  - Analysis recalculation triggers restricted *only* to explicit `addSupplement()` and `removeSupplement()` actions, removing all mount-time or navigation-based triggers.
+- **UI Stability & Consistency:**
+  - **Initial Flash Prevention:** Refactored global store initialization to set `isLoadingStack` to `true` by default. This ensures skeletons are displayed instantly on app boot, eliminating the 1-second "empty state" flash before data synchronization.
+  - **Profile Data Integrity:** Refactored the Profile screen to consume the `latestAnalysis` from the global store instead of direct database queries. This ensures the profile score is always accurate and perfectly synced with the Home dashboard, even after history deletion.
+  - **Skeleton Standardization:** Unified the Home screen loading experience by implementing full-page skeletons that match the project's premium aesthetic used on History and Profile pages.
+  - **Refined Empty States:** Improved conditional rendering logic to ensure "Build My Stack" and other empty state illustrations only appear after loading is confirmed complete and the stack is verified empty.
 

@@ -12,6 +12,7 @@ import {
   Sparkles, Zap, Loader2
 } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
+import { useAppStore } from "@/stores/app-store"
 import { checkWaitlistStatus, joinWaitlist, WaitlistStatus } from "@/lib/waitlist"
 import { Toast, ToastType } from "@/components/shared/toast"
 import { cn, withTimeout } from "@/lib/utils"
@@ -530,6 +531,7 @@ const WaitlistSheet = ({ email, userId, onJoined, onClose, showToast }: Waitlist
 
 export default function ProfilePage() {
   const router = useRouter()
+  const { latestAnalysis } = useAppStore()
   
   // State
   const [loading, setLoading] = useState(true)
@@ -539,7 +541,7 @@ export default function ProfilePage() {
   const [userId, setUserId] = useState("")
   const [initial, setInitial] = useState("")
   const [goals, setGoals] = useState<string[]>([])
-  const [stats, setStats] = useState({ score: 0, supplements: 0, analyses: 0 })
+  const [stats, setStats] = useState<{ score: number | null, supplements: number, analyses: number }>({ score: 0, supplements: 0, analyses: 0 })
   const [notifications, setNotifications] = useState(true)
   const [activeSheet, setActiveSheet] = useState<string | null>(null)
   const [toast, setToast] = useState<{title: string, subtitle?: string, type: ToastType} | null>(null)
@@ -547,6 +549,11 @@ export default function ProfilePage() {
   const [hasSubmittedReview, setHasSubmittedReview] = useState(false)
 
   useScrollLock(!!activeSheet)
+
+  const showToast = useCallback((title: string, subtitle?: string, type: ToastType = 'success') => {
+    setToast({ title, subtitle, type })
+    setTimeout(() => setToast(null), 3000)
+  }, [])
 
   const loadData = useCallback(async () => {
     try {
@@ -585,29 +592,19 @@ export default function ProfilePage() {
       
       const stack = stackRes.data
       let suppCount = 0
-      let currentScore = 0
 
       if (stack) {
-          const [countRes, latestAnalysisRes] = await withTimeout(Promise.all([
-            supabase.from('stack_items').select('*', { count: 'exact', head: true }).eq('stack_id', stack.id),
-            supabase.from('analyses')
-              .select('overall_score')
-              .eq('user_id', user.id)
-              .eq('stack_id', stack.id)
-              .order('created_at', { ascending: false })
-              .limit(1)
-              .maybeSingle()
+          const [countRes] = await withTimeout(Promise.all([
+            supabase.from('stack_items').select('*', { count: 'exact', head: true }).eq('stack_id', stack.id)
           ]))
           
           suppCount = countRes.count || 0
-          const latestAnalysis = latestAnalysisRes.data
-          currentScore = suppCount >= 2 ? (latestAnalysis?.overall_score || 0) : 0
       }
 
       const analysisCount = analysisAllRes.count || 0
 
       setStats({
-        score: currentScore,
+        score: latestAnalysis?.overall_score ?? null,
         supplements: suppCount,
         analyses: analysisCount || 0
       })
@@ -617,16 +614,11 @@ export default function ProfilePage() {
     } finally {
       setLoading(false)
     }
-  }, [name])
+  }, [name, latestAnalysis, showToast])
 
   useEffect(() => {
     loadData()
   }, [loadData])
-
-  const showToast = (title: string, subtitle?: string, type: ToastType = 'success') => {
-    setToast({ title, subtitle, type })
-    setTimeout(() => setToast(null), 3000)
-  }
 
   const handleShareNutraX = async () => {
     const shareData = {
@@ -703,7 +695,7 @@ export default function ProfilePage() {
           </motion.div>
 
           <div className="mx-5 mb-5 grid grid-cols-3 gap-3">
-            {[ { val: stats.score.toString(), lbl: 'Current Score' }, { val: stats.supplements.toString(), lbl: 'Supplements' }, { val: stats.analyses.toString(), lbl: 'Analyses' } ].map((s, i) => (
+            {[ { val: (stats.score ?? 0).toString(), lbl: 'Current Score' }, { val: stats.supplements.toString(), lbl: 'Supplements' }, { val: stats.analyses.toString(), lbl: 'Analyses' } ].map((s, i) => (
               <motion.div 
                 key={i} 
                 whileTap={{ scale: 0.98 }}
