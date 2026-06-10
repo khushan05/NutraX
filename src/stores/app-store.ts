@@ -2,10 +2,19 @@
 
 import { create } from "zustand";
 import { createBrowserClient } from '@supabase/ssr'
-import { AnalysisResult, StackItem, ConflictResult, calculateAnalysis, persistAnalysis } from "@/lib/analysis/engine";
+import { AnalysisResult, StackItem, calculateAnalysis, persistAnalysis } from "@/lib/analysis/engine";
 import { withTimeout } from "@/lib/utils";
 
 const ANALYSIS_CACHE_KEY = 'nutrax_latest_analysis';
+
+interface BeforeInstallPromptEvent extends Event {
+  readonly platforms: string[];
+  readonly userChoice: Promise<{
+    outcome: 'accepted' | 'dismissed';
+    platform: string;
+  }>;
+  prompt(): Promise<void>;
+}
 
 interface AppStore {
   stackItems: StackItem[];
@@ -15,6 +24,8 @@ interface AppStore {
   historyCount: number;
   analysisRequestId: number;
   currentAnalysisId: string | null;
+  deferredPrompt: BeforeInstallPromptEvent | null;
+  setDeferredPrompt: (prompt: BeforeInstallPromptEvent | null) => void;
   
   // Actions
   setStackItems: (items: StackItem[]) => void;
@@ -36,6 +47,8 @@ export const useAppStore = create<AppStore>((set, get) => ({
   historyCount: 0,
   analysisRequestId: 0,
   currentAnalysisId: null,
+  deferredPrompt: null,
+  setDeferredPrompt: (prompt) => set({ deferredPrompt: prompt }),
 
   setStackItems: (items) => {
     console.log("STORE_ACTION: setStackItems", { itemsLength: items.length });
@@ -121,7 +134,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
     }
   },
 
-  updateStackItem: async (itemId, updates, userId) => {
+  updateStackItem: async (itemId, updates, _userId) => {
     console.log("STORE_ACTION: updateStackItem", { itemId, updates });
     const supabase = createBrowserClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
