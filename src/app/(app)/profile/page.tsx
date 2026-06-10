@@ -14,6 +14,7 @@ import {
 import { createClient } from "@/lib/supabase/client"
 import { useAppStore } from "@/stores/app-store"
 import { checkWaitlistStatus, joinWaitlist, WaitlistStatus } from "@/lib/waitlist"
+import { InstallPWAButton } from "@/components/shared/install-pwa-button";
 import { Toast, ToastType } from "@/components/shared/toast"
 import { cn, withTimeout } from "@/lib/utils"
 import { useScrollLock } from "@/hooks/use-scroll-lock"
@@ -777,6 +778,10 @@ export default function ProfilePage() {
                 ) : <ChevronRight size={16} color="#D1D5DB" />}
               </motion.div>
             ))}
+          </div>
+
+          <div className="mx-5 mb-6">
+            <InstallPWAButton />
           </div>
 
           {waitlistStatus === 'joined' ? (
