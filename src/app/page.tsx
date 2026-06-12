@@ -1,15 +1,7 @@
-import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
-
 export const dynamic = "force-dynamic";
 
-export default async function IndexPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-
-  if (user) {
-    redirect("/home");
-  } else {
-    redirect("/welcome");
-  }
+export default function IndexPage() {
+  // This page is now handled by middleware.ts for redirects.
+  // We keep it as a fallback that returns null.
+  return null;
 }

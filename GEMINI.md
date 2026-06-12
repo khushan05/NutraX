@@ -122,5 +122,9 @@ NutraX is a premium supplement stack analyzer built with a focus on high-end des
   - **Initial Flash Prevention:** Refactored global store initialization to set `isLoadingStack` to `true` by default. This ensures skeletons are displayed instantly on app boot, eliminating the 1-second "empty state" flash before data synchronization.
   - **Profile Data Integrity:** Refactored the Profile screen to consume the `latestAnalysis` from the global store instead of direct database queries. This ensures the profile score is always accurate and perfectly synced with the Home dashboard, even after history deletion.
   - **Skeleton Standardization:** Unified the Home screen loading experience by implementing full-page skeletons that match the project's premium aesthetic used on History and Profile pages.
-  - **Refined Empty States:** Improved conditional rendering logic to ensure "Build My Stack" and other empty state illustrations only appear after loading is confirmed complete and the stack is verified empty.
+  - **PWA Installation Support:**
+  - Implemented production-grade service worker (`public/sw.js`) for full PWA installability and offline support.
+  - Implemented global `beforeinstallprompt` event capture via Zustand store.
+  - Created reusable `InstallPWAButton` component that triggers the native Android system installation dialog.
+  - Standardized PWA infrastructure, enabling proactive installation journeys from landing pages or within the app.
 

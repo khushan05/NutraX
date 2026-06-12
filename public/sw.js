@@ -1,6 +1,5 @@
-const CACHE_NAME = 'nutrax-v1';
+const CACHE_NAME = 'nutrax-v2';
 const ASSETS_TO_CACHE = [
-  '/',
   '/manifest.json',
   '/assets/icons/android-chrome-192x192.png',
   '/assets/icons/android-chrome-512x512.png'
@@ -29,7 +28,10 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   event.respondWith(
     caches.match(event.request).then((response) => {
-      return response || fetch(event.request);
+      return response || fetch(event.request).catch(() => {
+        // Fallback or just let it fail gracefully
+        return new Response('Network error occurred', { status: 480, statusText: 'Network Error' });
+      });
     })
   );
 });
