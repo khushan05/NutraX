@@ -81,7 +81,7 @@ export default function InsightsPage() {
   if (!mounted) return null
   if (error) return <ErrorState />
 
-  const showSkeleton = isLoading && !analysis && stackCount >= 2
+  const showSkeleton = isLoading
 
   return (
     <>

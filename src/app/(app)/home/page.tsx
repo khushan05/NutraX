@@ -415,7 +415,13 @@ export default function HomePage() {
       {/* SUPPLEMENT DETAIL SHEET */}
       <AnimatePresence>
         {sheetOpen && selectedItem && (
-          <div className="fixed inset-0 z-[100]">
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, pointerEvents: 'none' }}
+            transition={{ duration: 0.2, ease: "linear" }}
+            className="fixed inset-0 z-[100]"
+          >
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -517,7 +523,7 @@ export default function HomePage() {
                 </button>
               </div>
             </motion.div>
-          </div>
+          </motion.div>
         )}
       </AnimatePresence>
     </div>

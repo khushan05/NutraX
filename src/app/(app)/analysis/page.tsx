@@ -89,7 +89,7 @@ export default function AnalysisPage() {
   const grade = result?.grade ?? '?'
   const vitaImage = getVitaImage(score, stackItems.length > 0)
 
-  const showSkeleton = isLoading && stackItems.length > 0 && !result
+  const showSkeleton = isLoading
 
   return (
     <div className="flex flex-col flex-1">
