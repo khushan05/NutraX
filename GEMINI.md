@@ -127,4 +127,9 @@ NutraX is a premium supplement stack analyzer built with a focus on high-end des
   - Implemented global `beforeinstallprompt` event capture via Zustand store.
   - Created reusable `InstallPWAButton` component that triggers the native Android system installation dialog.
   - Standardized PWA infrastructure, enabling proactive installation journeys from landing pages or within the app.
+- **Root Route Stability & PWA Reliability:**
+  - Resolved `ERR_FAILED` on the root domain by removing the redirecting `/` path from the service worker's pre-cache list.
+  - Implemented robust error handling in `sw.js` to prevent fetch failures from interrupting browser navigation.
+  - Migrated root redirect logic (`/` to `/home` or `/welcome`) to `middleware.ts` for high-performance handling and improved SEO/PWA stability.
+  - Enhanced middleware redirect logic to ensure Supabase session cookies are preserved during all redirect cycles, preventing session loss.
 
