@@ -23,23 +23,40 @@ import { ErrorState } from "@/components/shared/error-state"
 import { useScrollLock } from "@/hooks/use-scroll-lock"
 import { ConfirmationDialog } from "@/components/shared/confirmation-dialog"
 import { useAppStore } from "@/stores/app-store"
-import { useUser } from "@/hooks/use-user"
+
+// Types
+type AnalysisRecord = {
+  id: string
+  created_at: string
+  overall_score: number
+  grade: string
+  safety_score: number
+  synergy_score: number
+  balance_score: number
+}
+
+type ConflictRecord = {
+  severity: string
+  ai_explanation: string
+  what_to_do: string
+  supp_a: { id: string; name: string }
+  supp_b: { id: string; name: string }
+}
 
 export default function HistoryPage() {
   const router = useRouter()
-  const { user } = useUser()
   const { syncAnalysisAfterDeletion } = useAppStore()
   const supabase = useMemo(() => createClient(), [])
-  const [analyses, setAnalyses] = useState<any[]>([])
+  const [analyses, setAnalyses] = useState<AnalysisRecord[]>([])
   const [range, setRange] = useState<'7d' | '30d'>('30d')
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState(false)
   const [mounted, setMounted] = useState(false)
-  const [selectedRecord, setSelectedRecord] = useState<any>(null)
+  const [selectedRecord, setSelectedRecord] = useState<AnalysisRecord | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   useScrollLock(!!selectedRecord || showDeleteConfirm)
-  const [conflicts, setConflicts] = useState<any[]>([])
+  const [conflicts, setConflicts] = useState<ConflictRecord[]>([])
   const [isConflictsLoading, setIsConflictsLoading] = useState(false)
   const [toast, setToast] = useState<{title: string, subtitle?: string, type: ToastType} | null>(null)
 
@@ -49,7 +66,7 @@ export default function HistoryPage() {
   }, [])
 
   useEffect(() => {
-    setMounted(true)
+    setMounted(true) // eslint-disable-line react-hooks/set-state-in-effect
   }, [])
 
   const loadHistory = useCallback(async () => {
@@ -70,12 +87,13 @@ export default function HistoryPage() {
       const { data, error } = await withTimeout(Promise.resolve(analysesQuery));
 
       if (error) throw error
-      setAnalyses(data || [])
-    } catch (err: any) {
+      setAnalyses((data as AnalysisRecord[]) || [])
+    } catch (err: unknown) {
       if (analyses.length === 0) {
         setError(true)
       } else {
-        showToast("Sync failed", err.message || "Please check your connection", "error")
+        const message = err instanceof Error ? err.message : "Please check your connection"
+        showToast("Sync failed", message, "error")
       }
     } finally {
       setIsLoading(false)
@@ -83,7 +101,7 @@ export default function HistoryPage() {
   }, [supabase, router, mounted, analyses.length, showToast])
 
   useEffect(() => {
-    if (mounted) loadHistory()
+    if (mounted) loadHistory() // eslint-disable-line react-hooks/set-state-in-effect
   }, [loadHistory, mounted])
 
   const handleDelete = async () => {
@@ -105,8 +123,9 @@ export default function HistoryPage() {
       syncAnalysisAfterDeletion(recordToDelete.id)
 
       showToast("Record deleted", "The analysis has been removed")
-    } catch (err: any) {
-      showToast("Unable to Save Changes", "Please check your connection and try again.", "error")
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Please check your connection and try again."
+      showToast("Unable to Save Changes", message, "error")
     } finally {
       setIsDeleting(false)
     }
@@ -139,8 +158,9 @@ export default function HistoryPage() {
           .eq('analysis_id', analysisId);
 
       const { data } = await withTimeout(Promise.resolve(conflictsQuery));
-      setConflicts(data || [])
+      setConflicts((data as unknown as ConflictRecord[]) || [])
     } catch (err) {
+      console.error("Failed to fetch conflicts:", err)
     } finally {
       setIsConflictsLoading(false)
     }
@@ -245,7 +265,7 @@ export default function HistoryPage() {
                         <motion.button 
                           key={r} 
                           whileTap={{ scale: 0.98 }}
-                          onClick={() => setRange(r as any)} 
+                          onClick={() => setRange(r as '7d' | '30d')} 
                           className={`px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider rounded-lg transition-all ${range === r ? 'bg-[#7B61FF] text-white shadow-sm' : 'text-[#9CA3AF]'}`}
                         >
                             {r === '30d' ? '30 Days' : '7 Days'}

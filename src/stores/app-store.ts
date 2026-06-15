@@ -134,7 +134,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
     }
   },
 
-  updateStackItem: async (itemId, updates, _userId) => {
+  updateStackItem: async (itemId, updates) => {
     console.log("STORE_ACTION: updateStackItem", { itemId, updates });
     const supabase = createBrowserClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -165,10 +165,6 @@ export const useAppStore = create<AppStore>((set, get) => ({
     const cached = localStorage.getItem(ANALYSIS_CACHE_KEY);
     if (cached) {
         set({ latestAnalysis: JSON.parse(cached) });
-    }
-
-    if (get().stackItems.length === 0) {
-      set({ isLoadingStack: true });
     }
 
     const supabase = createBrowserClient(

@@ -53,7 +53,7 @@ export default function AnalysisPage() {
   const [error, setError] = useState(false)
 
   useEffect(() => {
-    setMounted(true)
+    setMounted(true) // eslint-disable-line react-hooks/set-state-in-effect
   }, [])
 
   useEffect(() => {
@@ -61,7 +61,7 @@ export default function AnalysisPage() {
       const initPage = async () => {
         try {
           await loadStackAndAnalysis(user.id)
-        } catch (err) {
+        } catch {
           setError(true)
         }
       }

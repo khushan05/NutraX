@@ -12,7 +12,7 @@ export function InstallPWAButton() {
   // Check if already installed
   useEffect(() => {
     if (window.matchMedia('(display-mode: standalone)').matches) {
-      setIsInstalled(true);
+      setIsInstalled(true); // eslint-disable-line react-hooks/set-state-in-effect
     }
   }, []);
 

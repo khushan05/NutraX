@@ -110,8 +110,9 @@ const EditProfileSheet = ({ initialName, email, onSave, onClose, showToast }: Ed
           await withTimeout(supabase.auth.updateUser({ data: { full_name: data.name } }))
           onSave(data.name)
           showToast("Profile updated", "Your changes have been saved")
-      } catch (err: any) {
-          showToast("Update failed", err.message || "Could not save profile changes", "error")
+      } catch (err: unknown) {
+          const message = err instanceof Error ? err.message : "Could not save profile changes"
+          showToast("Update failed", message, "error")
       } finally {
           setIsSaving(false)
       }
@@ -328,8 +329,9 @@ const RateSheet = ({ hasSubmitted, onSubmitted, onClose, showToast }: RateSheetP
           onSubmitted()
           setStarRating(0)
           setFeedbackText('')
-      } catch (err: any) {
-          showToast("Action failed", err.message || "Please try again later", "error")
+      } catch (err: unknown) {
+          const message = err instanceof Error ? err.message : "Please try again later"
+          showToast("Action failed", message, "error")
       } finally {
           setIsSubmitting(false)
       }
@@ -609,16 +611,17 @@ export default function ProfilePage() {
         supplements: suppCount,
         analyses: analysisCount || 0
       })
-    } catch (err: any) {
+    } catch (err: unknown) {
       setError(true)
-      showToast("Sync failed", err.message || "Please check your connection", "error")
+      const message = err instanceof Error ? err.message : "Please check your connection"
+      showToast("Sync failed", message, "error")
     } finally {
       setLoading(false)
     }
   }, [name, latestAnalysis, showToast])
 
   useEffect(() => {
-    loadData()
+    loadData() // eslint-disable-line react-hooks/set-state-in-effect
   }, [loadData])
 
   const handleShareNutraX = async () => {

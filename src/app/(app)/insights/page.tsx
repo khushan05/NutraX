@@ -11,7 +11,6 @@ import {
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import ConflictSheet from "@/components/shared/conflict-sheet"
-import { Toast, ToastType } from "@/components/shared/toast"
 import { useAppStore } from "@/stores/app-store"
 import { useScrollLock } from "@/hooks/use-scroll-lock"
 import { useUser } from "@/hooks/use-user"
@@ -48,14 +47,13 @@ export default function InsightsPage() {
   const stackCount = stackItems.length
 
   const [mounted, setMounted] = useState(false)
-  const [selectedConflict, setSelectedConflict] = useState<any>(null)
+  const [selectedConflict, setSelectedConflict] = useState<Conflict | null>(null)
   useScrollLock(!!selectedConflict)
-  const [toast, setToast] = useState<{title: string, subtitle?: string, type: ToastType} | null>(null)
   const [activeFilter, setActiveFilter] = useState('All')
   const [error, setError] = useState(false)
 
   useEffect(() => {
-    setMounted(true)
+    setMounted(true) // eslint-disable-line react-hooks/set-state-in-effect
   }, [])
 
   useEffect(() => {
@@ -63,13 +61,13 @@ export default function InsightsPage() {
       const initPage = async () => {
         try {
           await loadStackAndAnalysis(user.id)
-        } catch (err) {
+        } catch {
           setError(true)
         }
       }
       initPage()
     }
-  }, [loadStackAndAnalysis, user, mounted])
+  }, [mounted, user, loadStackAndAnalysis])
 
   const conflicts = (analysis?.conflicts || []) as Conflict[]
   const filteredConflicts = conflicts.filter(c => {
@@ -85,13 +83,6 @@ export default function InsightsPage() {
 
   return (
     <>
-      {/* Toast */}
-      <AnimatePresence>
-        {toast && (
-            <Toast title={toast.title} subtitle={toast.subtitle} type={toast.type} />
-        )}
-      </AnimatePresence>
-
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
