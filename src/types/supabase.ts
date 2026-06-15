@@ -9,19 +9,19 @@ export type Json =
 export interface Database {
   public: {
     Tables: {
-      [key: string]: any
+      [key: string]: Record<string, unknown>
     }
     Views: {
-      [key: string]: any
+      [key: string]: Record<string, unknown>
     }
     Functions: {
-      [key: string]: any
+      [key: string]: Record<string, unknown>
     }
     Enums: {
-      [key: string]: any
+      [key: string]: Record<string, unknown>
     }
     CompositeTypes: {
-      [key: string]: any
+      [key: string]: Record<string, unknown>
     }
   }
 }

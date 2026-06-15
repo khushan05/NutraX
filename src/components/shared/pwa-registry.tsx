@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useAppStore } from "@/stores/app-store";
+import { BeforeInstallPromptEvent } from "@/types";
 
 export function PWARegistry() {
   const setDeferredPrompt = useAppStore((state) => state.setDeferredPrompt);
@@ -22,16 +23,16 @@ export function PWARegistry() {
     }
 
     // Listen for beforeinstallprompt
-    const handleBeforeInstallPrompt = (e: any) => {
+    const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
       console.log("Captured beforeinstallprompt");
-      setDeferredPrompt(e);
+      setDeferredPrompt(e as BeforeInstallPromptEvent);
     };
 
-    window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+    window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt as EventListener);
 
     return () => {
-      window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+      window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt as EventListener);
     };
   }, [setDeferredPrompt]);
 

@@ -138,7 +138,7 @@ Respond ONLY in this exact JSON format, no other text:
         'These supplements can be taken together without concern.'
     })
 
-  } catch (err) {
+  } catch {
     return NextResponse.json({
       hasInteraction: false,
       severity: 'none',

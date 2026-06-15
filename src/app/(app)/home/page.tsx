@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useMemo, useRef } from "react"
+import { useState, useEffect, useMemo, useCallback } from "react"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
 import { motion, AnimatePresence } from "framer-motion"
@@ -9,13 +9,10 @@ import {
   Zap, 
   BarChart3, 
   Pill,
-  AlertTriangle,
-  AlertCircle,
   Plus,
   ChevronRight,
   X
 } from "lucide-react"
-import { createClient } from "@/lib/supabase/client"
 import { Card } from "@/components/ui/card"
 import { cn, getVitaImage, formatTiming } from "@/lib/utils"
 import { Toast, ToastType } from "@/components/shared/toast"
@@ -71,7 +68,6 @@ const getHomeSubtitle = (score: number) => {
 
 export default function HomePage() {
   const router = useRouter()
-  const supabase = useMemo(() => createClient(), [])
   const { user, isLoading: isUserLoading } = useUser()
   
   const userInitial = useMemo(() => {
@@ -109,13 +105,13 @@ export default function HomePage() {
   const [toast, setToast] = useState<{title: string, subtitle?: string, type: ToastType} | null>(null)
   const [error, setError] = useState(false)
 
-  const showToast = (title: string, subtitle?: string, type: ToastType = 'success') => {
+  const showToast = useCallback((title: string, subtitle?: string, type: ToastType = 'success') => {
     setToast({ title, subtitle, type })
     setTimeout(() => setToast(null), 3000)
-  }
+  }, [])
 
   useEffect(() => {
-    setMounted(true)
+    setMounted(true) // eslint-disable-line react-hooks/set-state-in-effect
   }, [])
 
   useEffect(() => {
@@ -125,17 +121,21 @@ export default function HomePage() {
           await loadStackAndAnalysis(user.id)
           const fullName = user.user_metadata?.full_name || user.email?.split('@')[0] || 'User'
           setUserName(fullName)
-        } catch (err: any) {
-          if (stackItems.length === 0) {
+        } catch (err: unknown) {
+          // Accessing store state directly to avoid dependency on stackItems.length
+          // and prevent unnecessary effect re-runs.
+          if (useAppStore.getState().stackItems.length === 0) {
             setError(true)
           }
+          const message = err instanceof Error ? err.message : "An unexpected error occurred"
           showToast("Unable to Sync Latest Data", "Check your connection and refresh the app.", "error")
+          console.error("Home initialization failed:", message)
         }
       }
       
       initPage()
     }
-  }, [mounted, user, loadStackAndAnalysis])
+  }, [mounted, user, loadStackAndAnalysis, showToast])
 
 
   const getConflictBadge = (name: string) => {

@@ -10,7 +10,7 @@ export const ErrorState = () => (
       Unable to Load Data
     </p>
     <p className="text-sm text-[#6B7280] text-center max-w-[200px]">
-      We couldn't load your latest data right now. Please check your internet connection and try again.
+      We couldn&apos;t load your latest data right now. Please check your internet connection and try again.
     </p>
     <button
       onClick={() => typeof window !== 'undefined' && window.location.reload()}

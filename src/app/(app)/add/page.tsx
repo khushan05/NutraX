@@ -1,8 +1,7 @@
 "use client"
 
 import React, { useState, useEffect, useMemo, useCallback, memo } from "react"
-import { useRouter, usePathname } from "next/navigation"
-import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { motion, AnimatePresence } from "framer-motion"
 import { 
   ChevronLeft, 
@@ -11,15 +10,10 @@ import {
   ChevronRight, 
   Plus, 
   X, 
-  Check, 
   Star,
-  LayoutDashboard,
-  BarChart3,
-  Clock,
   Loader2
 } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
-import { PostgrestError, PostgrestSingleResponse } from "@supabase/supabase-js"
 import { cn, withTimeout } from "@/lib/utils"
 import { Toast, ToastType } from "@/components/shared/toast"
 import { useAppStore } from "@/stores/app-store"
@@ -97,7 +91,6 @@ SupplementItem.displayName = 'SupplementItem'
 
 export default function AddPage() {
   const router = useRouter()
-  const pathname = usePathname()
   const supabase = useMemo(() => createClient(), [])
   const { user } = useUser()
   
@@ -162,7 +155,7 @@ export default function AddPage() {
   }, [])
 
   useEffect(() => {
-    setMounted(true)
+    setMounted(true) // eslint-disable-line react-hooks/set-state-in-effect
   }, [])
 
   useEffect(() => {
@@ -170,7 +163,7 @@ export default function AddPage() {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) { if (mounted) router.push('/sign-in'); return }
 
-      const { data: supps, error: suppsError } = await supabase
+      const { data: supps } = await supabase
         .from('supplements_master')
         .select('id, name, category, max_safe_dose_mg')
         .order('name')
@@ -228,9 +221,10 @@ export default function AddPage() {
         showToast("Supplement added", `${selectedSupp.name} is now in your stack`)
         setSelectedSupp(null)
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("SAVE FAILED:", err);
-      showToast("Action failed", err.message || `Could not save ${selectedSupp.name}`, "error")
+      const message = err instanceof Error ? err.message : `Could not save ${selectedSupp.name}`
+      showToast("Action failed", message, "error")
     } finally {
       setIsSaving(false)
     }
@@ -408,7 +402,7 @@ export default function AddPage() {
               <label className="text-sm font-bold text-[#0F1117] mb-2 mt-4 block">Timing</label>
               <div className="grid grid-cols-2 gap-2">
                 {[ { id: 'AM', label: 'Morning' }, { id: 'PM', label: 'Evening' }, { id: 'both', label: 'Both' }, { id: 'with_food', label: 'With Food' } ].map(t => (
-                  <button key={t.id} onClick={() => setTiming(t.id as any)} className={cn("py-3 rounded-xl text-sm font-bold transition-all", timing === t.id ? 'bg-[#7B61FF] text-white shadow-md' : 'bg-[#F8F7FF] text-[#7B61FF]')}>
+                  <button key={t.id} onClick={() => setTiming(t.id as 'AM' | 'PM' | 'both' | 'with_food')} className={cn("py-3 rounded-xl text-sm font-bold transition-all", timing === t.id ? 'bg-[#7B61FF] text-white shadow-md' : 'bg-[#F8F7FF] text-[#7B61FF]')}>
                     {t.label}
                   </button>
                 ))}
@@ -517,8 +511,9 @@ export default function AddPage() {
                     showToast("Request sent", "Thank you for helping us grow!")
                     setRequestSheet(false)
                     setRequestName('')
-                  } catch (err: any) {
-                    showToast("Unable to Submit Right Now", "Please check your connection and try again.", "error")
+                  } catch (err: unknown) {
+                    const message = err instanceof Error ? err.message : "Please check your connection and try again."
+                    showToast("Unable to Submit Right Now", message, "error")
                   } finally {
                     setIsRequesting(false)
                   }

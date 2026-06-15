@@ -41,7 +41,7 @@ export function formatTiming(timing: string): string {
 }
 
 export async function withTimeout<T>(promise: Promise<T>, timeoutMs: number = 10000): Promise<T> {
-  let timeoutId: any;
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
   const timeoutPromise = new Promise<never>((_, reject) => {
     timeoutId = setTimeout(() => {
       reject(new Error("Connection Lost. Please check your internet connection and try again."));
