@@ -132,7 +132,5 @@ NutraX is a premium supplement stack analyzer built with a focus on high-end des
   - Implemented robust error handling in `sw.js` to prevent fetch failures from interrupting browser navigation.
   - Migrated root redirect logic (`/` to `/home` or `/welcome`) to `middleware.ts` for high-performance handling and improved SEO/PWA stability.
   - Enhanced middleware redirect logic to ensure Supabase session cookies are preserved during all redirect cycles, preventing session loss.
-- **Analytics Integration:**
-  - Integrated official Vercel Web Analytics into the root layout.
-  - Enabled global page tracking across the App Router with zero impact on PWA or authentication flows.
+- **Click Interception Fix:** Resolved intermittent unresponsiveness on header buttons (e.g., Profile) by ensuring `AnimatePresence` sheet backdrop containers set `pointerEvents: 'none'` during exit animations. This prevents invisible overlays from blocking pointer events before the animation completes. Always apply this pattern when using `fixed inset-0` overlays within `AnimatePresence`.
 

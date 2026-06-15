@@ -265,7 +265,7 @@ export default function HomePage() {
                   </div>
                 </motion.div>
               </div>
-            ) : !isLoading && stackItems.length === 0 ? (
+            ) : !isStackAnalyzable ? (
               /* EMPTY STATE */
               <div className="mx-5 mb-5">
                 <div className="bg-gradient-to-br from-[#7B61FF] to-[#6344FF] rounded-[32px] p-7 flex flex-col relative overflow-hidden shadow-xl shadow-purple-200/40" style={{ minHeight: '240px' }}>

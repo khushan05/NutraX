@@ -167,10 +167,6 @@ export const useAppStore = create<AppStore>((set, get) => ({
         set({ latestAnalysis: JSON.parse(cached) });
     }
 
-    if (get().stackItems.length === 0) {
-      set({ isLoadingStack: true });
-    }
-
     const supabase = createBrowserClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
